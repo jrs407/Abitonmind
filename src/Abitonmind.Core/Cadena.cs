@@ -54,10 +54,10 @@ public static class Cadena
         {
             int actual = cola.Dequeue();
 
-            foreach (int idHabitoActual in posterioresDe[actual])
+            foreach (int idPosterior in posterioresDe[actual])
             {
-                cola.Enqueue(idHabitoActual);
-                result.Add(idHabitoActual);
+                cola.Enqueue(idPosterior);
+                result.Add(idPosterior);
             }
  
         }
