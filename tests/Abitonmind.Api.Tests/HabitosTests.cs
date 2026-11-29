@@ -87,7 +87,7 @@ public class HabitosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
     ];
 
     /// <summary>
-    /// Crear un hábito válido da 201 (P46: también sin días).
+    /// Crear un hábito válido da 201, también sin días.
     /// </summary>
     [Theory]
     [MemberData(nameof(HabitosValidos))]

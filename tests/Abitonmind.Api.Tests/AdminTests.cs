@@ -12,7 +12,7 @@ public class AdminTests(ContenedorPostgres postgres)
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     /// <summary>
-    /// Si el secreto pasa a otro email, el admin de antes deja de serlo y el nuevo lo es (P113).
+    /// Si el secreto pasa a otro email, el admin de antes deja de serlo y el nuevo lo es.
     /// </summary>
     [Fact]
     public async Task CambiarElSecreto_ElAnteriorDejaDeSerlo_YElNuevoLoEs()
@@ -33,7 +33,7 @@ public class AdminTests(ContenedorPostgres postgres)
     }
 
     /// <summary>
-    /// Si se quita el secreto, el admin de antes deja de serlo (P118).
+    /// Si se quita el secreto, el admin de antes deja de serlo.
     /// </summary>
     [Fact]
     public async Task QuitarElSecreto_ElAnteriorDejaDeSerlo()
@@ -50,7 +50,7 @@ public class AdminTests(ContenedorPostgres postgres)
     }
 
     /// <summary>
-    /// No se puede borrar la última frase: 400, con su type (P119).
+    /// No se puede borrar la última frase: 400, con su type.
     /// </summary>
     [Fact]
     public async Task BorrarLaUltimaFrase_Da400ConSuType()

@@ -3,6 +3,8 @@ using Abitonmind.Core;
 using Abitonmind.Core.Contratos;
 using Abitonmind.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Abitonmind.Api;
 
@@ -11,24 +13,33 @@ namespace Abitonmind.Api;
 /// </summary>
 public static class HabitosEndpoints
 {
+    /// <summary>
+    /// Expresión para transformar un listado en dto, para simplificar consultas
+    /// </summary>
+    private static readonly Expression<Func<Habito, HabitoDto>> ComoDto = h => new HabitoDto(h.Id, h.Nombre, h.Descripcion, h.Preparacion, h.Hora, h.Dias, h.Tipo, h.HabitoAntecesorId, h.ColorHabito, h.Recordatorio);
 
     /// <summary>
-    /// Transforma un objeto de la clase Habito en HabitoDto.
+    /// Versión compilada de ComoDto para convertir entidades ya cargadas en memoria.
     /// </summary>
-    /// <param name="habito"></param>
-    /// <returns></returns>
-    private static HabitoDto HabitoToDto(Habito habito)
-    {
-        return new HabitoDto(habito.Id, habito.Nombre, habito.Descripcion, habito.Preparacion, habito.Hora, habito.Dias, habito.Tipo, habito.HabitoAntecesorId, habito.ColorHabito, habito.Recordatorio);
-    }
+    private static readonly Func<Habito, HabitoDto> ComoDtoEnMemoria = ComoDto.Compile();
 
     /// <summary>
     /// Busca un hábito por su id, pero solo si es del usuario indicado y no está archivado. Si no se cumple alguna de las tres cosas, devuelve null.
     /// </summary>
     private static async Task<Habito?> BuscarHabitoAsync(int id, string usuarioId, AbitonmindContext db)
     {
-        return await db.Habitos.FirstOrDefaultAsync(
-            h => h.Id == id && h.UsuarioId == usuarioId && h.FechaArchivado == null);
+        return await db.ActivosDe(usuarioId).FirstOrDefaultAsync(h => h.Id == id);
+    }
+
+    /// <summary>
+    /// Obtiene los habitos de un usuario que no están archivados.
+    /// </summary>
+    /// <param name="db"></param>
+    /// <param name="usuarioId"></param>
+    /// <returns></returns>
+    private static IQueryable<Habito> ActivosDe(this AbitonmindContext db, string usuarioId)
+    {
+        return db.Habitos.Where(h => h.UsuarioId == usuarioId && h.FechaArchivado == null);
     }
 
     /// <summary>
@@ -41,220 +52,290 @@ public static class HabitosEndpoints
         var grupo = app.MapGroup("/api/habitos").RequireAuthorization();
 
         // Endpoint que devuelve todos los habitos del usuario que hace la petición (sin los archivados).
-        grupo.MapGet("/", async (ClaimsPrincipal usuario, AbitonmindContext db) =>
-        {
-            string usuarioId = usuario.IdDelUsuario();
-
-            List<Habito> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId && h.FechaArchivado == null).ToListAsync();
-
-            List<HabitoDto> result = habitos.Select(h => HabitoToDto(h)).ToList();
-
-            return Results.Ok(result);
-        });
+        grupo.MapGet("/", ListarAsync);
 
         // Endpoint que dado un id, devuelve un habito.
-        grupo.MapGet("/{id:int}", async (int id, ClaimsPrincipal usuario, AbitonmindContext db) =>
-        {
-            var habito = await BuscarHabitoAsync(id, usuario.IdDelUsuario(), db);
-
-            if (habito is null)
-            {
-                return Results.NotFound();
-            }
-
-            return Results.Ok(HabitoToDto(habito));
-        });
+        grupo.MapGet("/{id:int}", VerAsync);
 
         // Endpoint que crea un habito.
-        grupo.MapPost("/", async (GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db) =>
-        {
-
-            var habito = new Habito { UsuarioId = usuario.IdDelUsuario(), Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, Hora = datos.Hora, Dias = datos.Dias, Tipo = datos.Tipo, HabitoAntecesorId = datos.HabitoAntecesorId, ColorHabito = datos.ColorHabito, Recordatorio = datos.Recordatorio };
-
-            if (datos.HabitoAntecesorId is not null)
-            {
-                var antecesor = await BuscarHabitoAsync(datos.HabitoAntecesorId.Value, usuario.IdDelUsuario(), db);
-
-                if (antecesor is null)
-                {
-                    return Results.BadRequest("El hábito anterior no existe");
-                }
-
-                var errorAntecesor = habito.ErrorAlIrDespuesDe(antecesor);
-
-                if (errorAntecesor is not null)
-                {
-                    return Results.BadRequest(errorAntecesor);
-                }
-            }
-
-            db.Habitos.Add(habito);
-            await db.SaveChangesAsync();
-
-
-            return Results.Created($"/api/habitos/{habito.Id}", HabitoToDto(habito));
-        });
+        grupo.MapPost("/", CrearAsync);
 
         // Endpoint que edita un habito.
-        grupo.MapPut("/{id:int}", async (int id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario) =>
-        {
-            string usuarioId = usuario.IdDelUsuario();
-
-            var habito = await BuscarHabitoAsync(id, usuarioId, db);
-
-            if (habito is null)
-            {
-                return Results.NotFound();
-            }
-
-            habito.Nombre = datos.Nombre;
-            habito.ColorHabito = datos.ColorHabito;
-            habito.Descripcion = datos.Descripcion;
-            habito.Dias = datos.Dias;
-            habito.HabitoAntecesorId = datos.HabitoAntecesorId;
-            habito.Hora = datos.Hora;
-            habito.Preparacion = datos.Preparacion;
-            habito.Recordatorio = datos.Recordatorio;
-            habito.Tipo = datos.Tipo;
-
-            Dictionary<int, int?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
-
-            if (datos.HabitoAntecesorId is not null)
-            {
-                var antecesor = await BuscarHabitoAsync(datos.HabitoAntecesorId.Value, usuarioId, db);
-
-                if (antecesor is null)
-                {
-                    return Results.BadRequest("El hábito anterior no existe");
-                }
-
-                var errorAntecesor = habito.ErrorAlIrDespuesDe(antecesor);
-
-                if (errorAntecesor is not null)
-                {
-                    return Results.BadRequest(errorAntecesor);
-                }
-
-                if (Cadena.ProvocaCiclo(habito.Id, datos.HabitoAntecesorId.Value, habitos))
-                {
-                    return Results.BadRequest("Esto provocaría un ciclo, un habito sería anterior a si mismo");
-                }
-            }
-
-            List<int> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
-
-            List<Habito> habitosPosteriores = await db.Habitos.Where(h => idsHabitosPosteriores.Contains(h.Id) && h.FechaArchivado == null).ToListAsync();
-
-            DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
-
-            foreach (var habitoPosterior in habitosPosteriores)
-            {
-                habitoPosterior.Dias &= habito.Dias;
-
-                if (habitoPosterior.Dias == DiasSemana.Ninguno)
-                {
-                    habitoPosterior.FechaArchivado = hoy;
-                }
-            }
-
-            await db.SaveChangesAsync();
-
-            return Results.NoContent();
-        });
+        grupo.MapPut("/{id:int}", EditarAsync);
 
         // Endpoint de eliminacion de habito, usa borrado logico
-        grupo.MapDelete("/{id:int}", async (int id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario) =>
-        {
-            string usuarioId = usuario.IdDelUsuario();
-            var habito = await BuscarHabitoAsync(id, usuarioId, db);
+        grupo.MapDelete("/{id:int}", EliminarAsync);
 
-            if (habito is null)
+        // Endpoint que marca un habito como hecho en una fecha.
+        grupo.MapPut("/{id:int}/registros/{fecha:datetime}", MarcarAsync);
+
+        // Endpoint que desmarca un habito en una fecha.
+        grupo.MapDelete("/{id:int}/registros/{fecha:datetime}", DesmarcarAsync);
+    }
+
+    /// <summary>
+    /// Método que obtiene la lista de habitos de un usuario.
+    /// </summary>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <returns></returns>
+    private static async Task<Ok<List<HabitoDto>>> ListarAsync(ClaimsPrincipal usuario, AbitonmindContext db)
+    {
+        string usuarioId = usuario.IdDelUsuario();
+
+        List<HabitoDto> habitos = await db.ActivosDe(usuarioId)
+                                        .Select(ComoDto)
+                                        .ToListAsync();
+
+        return TypedResults.Ok(habitos);
+    }
+
+    /// <summary>
+    /// Método que devuelve un habito concreto.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <returns></returns>
+    private static async Task<Results<Ok<HabitoDto>, NotFound>> VerAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db)
+    {
+        HabitoDto? habito = await db.ActivosDe(usuario.IdDelUsuario())
+                    .Where(h => h.Id == id)
+                    .Select(ComoDto)
+                    .FirstOrDefaultAsync();
+
+        if (habito is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        return TypedResults.Ok(habito);
+    }
+
+    /// <summary>
+    /// Método que crea un hábito concreto.
+    /// </summary>
+    /// <param name="datos"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <returns></returns>
+    private static async Task<Results<Created<HabitoDto>, ProblemHttpResult>> CrearAsync(GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    {
+        var habito = new Habito { UsuarioId = usuario.IdDelUsuario(), Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, Hora = datos.Hora, Dias = datos.Dias, Tipo = datos.Tipo, HabitoAntecesorId = datos.HabitoAntecesorId, ColorHabito = datos.ColorHabito, Recordatorio = datos.Recordatorio };
+
+        if (datos.HabitoAntecesorId is not null)
+        {
+            var antecesor = await BuscarHabitoAsync(datos.HabitoAntecesorId.Value, usuario.IdDelUsuario(), db);
+
+            if (antecesor is null)
             {
-                return Results.NotFound();
+                return Problemas.Regla(TiposDeError.AnteriorNoExiste, "El hábito anterior no existe");
             }
 
-            Dictionary<int, int?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
+            ErrorDeRegla? error = habito.ErrorAlIrDespuesDe(antecesor);
 
-            List<int> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
+            if (error is not null)
+            {
+                return Problemas.Regla(error.Tipo, error.Titulo);
+            }
+        }
 
-            List<Habito> habitosPosteriores = await db.Habitos.Where(h => idsHabitosPosteriores.Contains(h.Id) && h.FechaArchivado == null).ToListAsync();
+        db.Habitos.Add(habito);
+        await db.SaveChangesAsync();
 
-            DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
+        return TypedResults.Created($"/api/habitos/{habito.Id}", ComoDtoEnMemoria(habito));
+    }
 
-            habito.FechaArchivado = hoy;
+    /// <summary>
+    /// Método que edita un hábito concreto
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="datos"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <param name="hoyDelUsuario"></param>
+    /// <returns></returns>
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(int id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    {
+        string usuarioId = usuario.IdDelUsuario();
 
-            foreach (var habitoPosterior in habitosPosteriores)
+        var habito = await BuscarHabitoAsync(id, usuarioId, db);
+
+        if (habito is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        habito.Nombre = datos.Nombre;
+        habito.ColorHabito = datos.ColorHabito;
+        habito.Descripcion = datos.Descripcion;
+        habito.Dias = datos.Dias;
+        habito.HabitoAntecesorId = datos.HabitoAntecesorId;
+        habito.Hora = datos.Hora;
+        habito.Preparacion = datos.Preparacion;
+        habito.Recordatorio = datos.Recordatorio;
+        habito.Tipo = datos.Tipo;
+
+        Dictionary<int, int?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
+
+        if (datos.HabitoAntecesorId is not null)
+        {
+            var antecesor = await BuscarHabitoAsync(datos.HabitoAntecesorId.Value, usuarioId, db);
+
+            if (antecesor is null)
+            {
+                return Problemas.Regla(TiposDeError.AnteriorNoExiste, "El hábito anterior no existe");
+            }
+
+            ErrorDeRegla? error = habito.ErrorAlIrDespuesDe(antecesor);
+
+            if (error is not null)
+            {
+                return Problemas.Regla(error.Tipo, error.Titulo);
+            }
+
+            if (Cadena.ProvocaCiclo(habito.Id, datos.HabitoAntecesorId.Value, habitos))
+            {
+                return Problemas.Regla(TiposDeError.Ciclo, "Esto provocaría un ciclo, un habito sería anterior a si mismo.");
+            }
+        }
+
+        List<int> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
+
+        List<Habito> habitosPosteriores = await db.Habitos.Where(h => idsHabitosPosteriores.Contains(h.Id) && h.FechaArchivado == null).ToListAsync();
+
+        DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
+
+        foreach (var habitoPosterior in habitosPosteriores)
+        {
+            habitoPosterior.Dias &= habito.Dias;
+
+            if (habitoPosterior.Dias == DiasSemana.Ninguno)
             {
                 habitoPosterior.FechaArchivado = hoy;
             }
+        }
 
+        await db.SaveChangesAsync();
+
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Método que elimina un hábito concreto.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <param name="hoyDelUsuario"></param>
+    /// <returns></returns>
+    private static async Task<Results<NoContent, NotFound>> EliminarAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    {
+        string usuarioId = usuario.IdDelUsuario();
+        var habito = await BuscarHabitoAsync(id, usuarioId, db);
+
+        if (habito is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        Dictionary<int, int?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
+
+        List<int> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
+
+        List<Habito> habitosPosteriores = await db.Habitos.Where(h => idsHabitosPosteriores.Contains(h.Id) && h.FechaArchivado == null).ToListAsync();
+
+        DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
+
+        habito.FechaArchivado = hoy;
+
+        foreach (var habitoPosterior in habitosPosteriores)
+        {
+            habitoPosterior.FechaArchivado = hoy;
+        }
+
+        await db.SaveChangesAsync();
+
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Método que marca como completado un hábito concreto.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="fecha"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <param name="hoyDelUsuario"></param>
+    /// <returns></returns>
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> MarcarAsync(int id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    {
+        string usuarioId = usuario.IdDelUsuario();
+
+        var habito = await BuscarHabitoAsync(id, usuarioId, db);
+
+        if (habito is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
+
+        if (fecha != hoy)
+        {
+            return Problemas.Regla(TiposDeError.SoloHoy, "Solo se puede marcar el día de hoy.");
+        }
+
+        if (!habito.TocaEl(hoy))
+        {
+            return Problemas.Regla(TiposDeError.NoTocaHoy, "Este habito no toca hoy.");
+        }
+
+        bool yaMarcado = await db.RegistroHabitos.AnyAsync(rh => rh.HabitoId == id && rh.Fecha == fecha);
+
+        if (!yaMarcado)
+        {
+            db.RegistroHabitos.Add(new RegistroHabito { HabitoId = id, Fecha = fecha });
             await db.SaveChangesAsync();
+        }
 
-            return Results.NoContent();
-        });
+        return TypedResults.NoContent();
+    }
 
-        // Endpoint que marca un habito como hecho en una fecha.
-        grupo.MapPut("/{id:int}/registros/{fecha:datetime}", async (int id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario) =>
+    /// <summary>
+    /// Método que desmarca un hábito completado.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="fecha"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <param name="hoyDelUsuario"></param>
+    /// <returns></returns>
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> DesmarcarAsync(int id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    {
+        string usuarioId = usuario.IdDelUsuario();
+        var habito = await BuscarHabitoAsync(id, usuarioId, db);
+
+        if (habito is null)
         {
-            string usuarioId = usuario.IdDelUsuario();
+            return TypedResults.NotFound();
+        }
 
-            var habito = await BuscarHabitoAsync(id, usuarioId, db);
+        DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
 
-            if (habito is null)
-            {
-                return Results.NotFound();
-            }
-
-            DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
-
-            if (fecha != hoy)
-            {
-                return Results.BadRequest("Solo se puede marcar el día de hoy.");
-            }
-
-            if (!habito.TocaEl(hoy))
-            {
-                return Results.BadRequest("Este habito no toca hoy.");
-            }
-
-            bool yaMarcado = await db.RegistroHabitos.AnyAsync(rh => rh.HabitoId == id && rh.Fecha == fecha);
-
-            if (!yaMarcado)
-            {
-                db.RegistroHabitos.Add(new RegistroHabito { HabitoId = id, Fecha = fecha });
-                await db.SaveChangesAsync();
-            }
-
-            return Results.NoContent();
-        });
-
-        // Endpoint que desmarca un habito en una fecha.
-        grupo.MapDelete("/{id:int}/registros/{fecha:datetime}", async (int id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario) =>
+        if (fecha != hoy)
         {
-            string usuarioId = usuario.IdDelUsuario();
-            var habito = await BuscarHabitoAsync(id, usuarioId, db);
+            return Problemas.Regla(TiposDeError.SoloHoy, "Solo se puede marcar el día de hoy.");
+        }
 
-            if (habito is null)
-            {
-                return Results.NotFound();
-            }
+        var registroHabito = await db.RegistroHabitos.FirstOrDefaultAsync(rh => rh.HabitoId == id && rh.Fecha == fecha);
 
-            DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
+        if (registroHabito is not null)
+        {
+            db.RegistroHabitos.Remove(registroHabito);
+            await db.SaveChangesAsync();
+        }
 
-            if (fecha != hoy)
-            {
-                return Results.BadRequest("Solo se puede marcar el día de hoy.");
-            }
-
-            var registroHabito = await db.RegistroHabitos.FirstOrDefaultAsync(rh => rh.HabitoId == id && rh.Fecha == fecha);
-
-            if (registroHabito is not null)
-            {
-                db.RegistroHabitos.Remove(registroHabito);
-                await db.SaveChangesAsync();
-            }
-
-            return Results.NoContent();
-        });
+        return TypedResults.NoContent();
     }
 }

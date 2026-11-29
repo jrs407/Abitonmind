@@ -97,7 +97,7 @@ public class FrasesTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     }
 
     /// <summary>
-    /// Una frase vacía, o solo con espacios, no se guarda: 400 (P114).
+    /// Una frase vacía, o solo con espacios, no se guarda: 400.
     /// </summary>
     [Theory]
     [InlineData("")]
@@ -112,7 +112,7 @@ public class FrasesTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     }
 
     /// <summary>
-    /// Una frase de 200 caracteres justos se guarda. Una de 201, no (P115).
+    /// Una frase de 200 caracteres justos se guarda. Una de 201, no.
     /// </summary>
     [Theory]
     [InlineData(200, HttpStatusCode.Created)]

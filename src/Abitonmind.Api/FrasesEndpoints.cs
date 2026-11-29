@@ -3,6 +3,7 @@ using Abitonmind.Core.Contratos;
 using Abitonmind.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http.HttpResults;
+using System.Security.Claims;
 
 namespace Abitonmind.Api;
 
@@ -108,10 +109,7 @@ public static class FrasesEndpoints
 
         if (!hayOtras)
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status400BadRequest,
-                type: TiposDeError.UltimaFrase,
-                title: "No se puede borrar la última frase.");
+            return Problemas.Regla(TiposDeError.UltimaFrase, "No se puede borrar la última frase.");
         }
 
         db.Frases.Remove(frase);

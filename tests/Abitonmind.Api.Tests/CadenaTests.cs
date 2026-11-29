@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Abitonmind.Core;
 using Abitonmind.Core.Contratos;
+using Microsoft.AspNetCore.Mvc;
 using static Abitonmind.Api.Tests.HabitosDePrueba;
 
 namespace Abitonmind.Api.Tests;
@@ -22,6 +23,8 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { Hora = new TimeOnly(7, 30), HabitoAntecesorId = levantarseId }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.HoraYAnterior, problema?.Type);
     }
 
     /// <summary>
@@ -36,6 +39,8 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { Dias = DiasSemana.Lunes | DiasSemana.Sabado, HabitoAntecesorId = levantarseId }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.DiasFueraDelAnterior, problema?.Type);
     }
 
     /// <summary>
@@ -49,6 +54,8 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { HabitoAntecesorId = 999999 }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.AnteriorNoExiste, problema?.Type);
     }
 
     /// <summary>
@@ -64,6 +71,8 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         HttpResponseMessage respuesta = await luis.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { HabitoAntecesorId = levantarseDeAnaId }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.AnteriorNoExiste, problema?.Type);
     }
 
     /// <summary>
@@ -96,6 +105,8 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{levantarseId}", levantarse with { HabitoAntecesorId = dientesId }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.Ciclo, problema?.Type);
     }
 
     /// <summary>
@@ -111,10 +122,12 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{levantarseId}", levantarse with { HabitoAntecesorId = levantarseId }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.DespuesDeSiMismo, problema?.Type);
     }
 
     /// <summary>
-    /// Un hábito sin días no puede ir en una cadena (P51).
+    /// Un hábito sin días no puede ir en una cadena.
     /// </summary>
     [Fact]
     public async Task CrearDespues_SinDias_Da400()
@@ -125,10 +138,12 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { Dias = DiasSemana.Ninguno, HabitoAntecesorId = levantarseId }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.SinDiasEnCadena, problema?.Type);
     }
 
     /// <summary>
-    /// Tampoco después de otro sin días, aunque los dos tengan los mismos (ninguno) (P51).
+    /// Tampoco después de otro sin días, aunque los dos tengan los mismos (ninguno).
     /// </summary>
     [Fact]
     public async Task CrearSinDias_DespuesDeUnoSinDias_Da400()
@@ -139,10 +154,12 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Tirar lo que sobra") with { Dias = DiasSemana.Ninguno, HabitoAntecesorId = trasteroId }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.SinDiasEnCadena, problema?.Type);
     }
 
     /// <summary>
-    /// Dejar sin días a un encadenado, sin quitarle el anterior, da 400 (P57).
+    /// Dejar sin días a un encadenado, sin quitarle el anterior, da 400.
     /// </summary>
     [Fact]
     public async Task EditarParaDejarSinDias_ConSuAnterior_Da400()
@@ -155,6 +172,8 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{dientesId}", dientes with { Dias = DiasSemana.Ninguno }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.SinDiasEnCadena, problema?.Type);
     }
 
     /// <summary>
@@ -181,7 +200,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     }
 
     /// <summary>
-    /// Quitar días al primero los quita también a sus encadenados, y archiva al que se queda sin días (P20).
+    /// Quitar días al primero los quita también a sus encadenados, y archiva al que se queda sin días.
     /// Despertar (L-V) → Estirar (L, X) → Meditar (X).
     /// </summary>
     [Fact]

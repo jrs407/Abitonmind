@@ -67,7 +67,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     }
 
     /// <summary>
-    /// Restar con 0 da 200, y se queda en 0 (P61).
+    /// Restar con 0 da 200, y se queda en 0.
     /// </summary>
     [Fact]
     public async Task Restar_ConCero_Da200_YSigueEnCero()

@@ -1,3 +1,5 @@
+using Abitonmind.Core.Contratos;
+
 namespace Abitonmind.Core;
 
 /// <summary>
@@ -99,35 +101,35 @@ public class Habito
     };
 
     /// <summary>
-    /// Si devuelve null, es que todo está bien y es correcto. Si devuelve texto, es el mensaje de error y explica que ha fallado
+    /// Si devuelve null, es que todo está bien y es correcto. Si devuelve ErrorDeRegla, es el mensaje de error y explica que ha fallado
     /// </summary>
     /// <param name="habitoAnterior">El habito predecesor a este.</param>
     /// <returns>Mensaje de error o null</returns>
-    public string? ErrorAlIrDespuesDe(Habito habitoAnterior)
+    public ErrorDeRegla? ErrorAlIrDespuesDe(Habito habitoAnterior)
     {
         if (habitoAnterior.Id == Id)
         {
-            return "Un habito no puede ir después de si mismo";
+            return new ErrorDeRegla(TiposDeError.DespuesDeSiMismo, "Un habito no puede ir después de si mismo");
         }
 
         if (habitoAnterior.FechaArchivado is not null)
         {
-            return "El habito anterior esta archivado.";
+            return new ErrorDeRegla(TiposDeError.AnteriorArchivado, "El habito anterior esta archivado.");
         }
 
         if (Hora is not null)
         {
-            return "El habito ya se hace en otro momento";
+            return new ErrorDeRegla(TiposDeError.HoraYAnterior, "El habito ya se hace en otro momento");
         }
 
         if (!habitoAnterior.Dias.HasFlag(Dias))
         {
-            return "Un habito solo puede hacerse si comparte los dias con su antecesor";
+            return new ErrorDeRegla(TiposDeError.DiasFueraDelAnterior, "Un habito solo puede hacerse si comparte los dias con su antecesor");
         }
 
         if(Dias == DiasSemana.Ninguno)
         {
-            return "Un habito sin días no puede ir en una cadena";
+            return new ErrorDeRegla(TiposDeError.SinDiasEnCadena, "Un habito sin días no puede ir en una cadena");
         }
         
         return null;

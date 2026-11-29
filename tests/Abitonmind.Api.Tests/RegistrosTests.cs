@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Abitonmind.Core;
 using Abitonmind.Core.Contratos;
+using Microsoft.AspNetCore.Mvc;
 using static Abitonmind.Api.Tests.HabitosDePrueba;
 
 namespace Abitonmind.Api.Tests;
@@ -53,10 +54,12 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
         HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, fecha), null, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.SoloHoy, problema?.Type);
     }
 
     /// <summary>
-    /// Un hábito sin días no toca nunca, así que no se puede marcar (P48).
+    /// Un hábito sin días no toca nunca, así que no se puede marcar.
     /// </summary>
     [Fact]
     public async Task Marcar_HoyUnoSinDias_Da400()
@@ -66,10 +69,12 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
         HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, "2026-11-26"), null, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.NoTocaHoy, problema?.Type);
     }
 
     /// <summary>
-    /// El jueves, un hábito de todos los días menos el jueves no se puede marcar (P53).
+    /// El jueves, un hábito de todos los días menos el jueves no se puede marcar.
     /// </summary>
     [Fact]
     public async Task Marcar_HoyUnoQueNoToca_Da400()
@@ -79,6 +84,8 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
         HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, "2026-11-26"), null, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.NoTocaHoy, problema?.Type);
     }
 
     /// <summary>
@@ -105,6 +112,8 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
         HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, "2026-11-29"), null, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.SoloHoy, problema?.Type);
     }
 
     /// <summary>
@@ -118,10 +127,12 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
         HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, "2026-11-30"), null, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.NoTocaHoy, problema?.Type);
     }
 
     /// <summary>
-    /// Desmarcar hoy uno marcado da 204. Otra vez, ya sin marcar, también 204 (P45).
+    /// Desmarcar hoy uno marcado da 204. Otra vez, ya sin marcar, también 204.
     /// </summary>
     [Fact]
     public async Task Desmarcar_Hoy_DosVeces_Da204Y204()
@@ -148,6 +159,8 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
         HttpResponseMessage respuesta = await cliente.DeleteAsync(RutaDelRegistro(id, "2026-11-25"), _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.SoloHoy, problema?.Type);
     }
 
     /// <summary>

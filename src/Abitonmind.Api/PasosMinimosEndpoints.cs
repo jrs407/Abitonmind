@@ -3,6 +3,9 @@ using Abitonmind.Core;
 using Abitonmind.Core.Contratos;
 using Abitonmind.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
+using Microsoft.AspNetCore.Http.HttpResults;
+
 
 namespace Abitonmind.Api;
 
@@ -12,14 +15,14 @@ namespace Abitonmind.Api;
 public static class PasosMinimosEndpoints
 {
     /// <summary>
-    /// Transforma un objeto de la clase PasoMinimo en PasoMinimoDto.
+    /// Expresión para transformar un listado en dto, para simplificar consultas
     /// </summary>
-    /// <param name="pasoMinimo"></param>
-    /// <returns></returns>
-    private static PasoMinimoDto PasoMinimoToDto(PasoMinimo pasoMinimo)
-    {
-        return new PasoMinimoDto(pasoMinimo.Id, pasoMinimo.Nombre, pasoMinimo.Descripcion, pasoMinimo.Preparacion, pasoMinimo.Repeticion, pasoMinimo.ColorPasoMinimo);
-    }
+    private static readonly Expression<Func<PasoMinimo, PasoMinimoDto>> ComoDto = pm => new PasoMinimoDto(pm.Id, pm.Nombre, pm.Descripcion, pm.Preparacion, pm.Repeticion, pm.ColorPasoMinimo);
+
+    /// <summary>
+    /// Versión compilada de ComoDto para convertir entidades ya cargadas en memoria.
+    /// </summary>
+    private static readonly Func<PasoMinimo, PasoMinimoDto> ComoDtoEnMemoria = ComoDto.Compile();
 
     /// <summary>
     /// Busca un paso mínimo por su id, pero solo si es del usuario indicado y no está archivado. Si no se cumple alguna de las tres cosas, devuelve null.
@@ -30,7 +33,18 @@ public static class PasosMinimosEndpoints
     /// <returns></returns>
     private static async Task<PasoMinimo?> BuscarPasoMinimoAsync(int id, string usuarioId, AbitonmindContext db)
     {
-        return await db.PasosMinimos.FirstOrDefaultAsync(pm => pm.Id == id && pm.UsuarioId == usuarioId && pm.FechaArchivado == null);
+        return await db.ActivosDe(usuarioId).FirstOrDefaultAsync(pm => pm.Id == id);
+    }
+
+    /// <summary>
+    /// Obtiene los pasos mínimos de un usuario que no están archivados.
+    /// </summary>
+    /// <param name="db"></param>
+    /// <param name="usuarioId"></param>
+    /// <returns></returns>
+    private static IQueryable<PasoMinimo> ActivosDe(this AbitonmindContext db, string usuarioId)
+    {
+        return db.PasosMinimos.Where(pm => pm.UsuarioId == usuarioId && pm.FechaArchivado == null);
     }
 
     /// <summary>
@@ -43,119 +57,186 @@ public static class PasosMinimosEndpoints
         var grupo = app.MapGroup("/api/pasosminimos").RequireAuthorization();
 
         // Endpoint que devuelve todos los pasos minimos del usuario que hace la petición (sin los archivados).
-        grupo.MapGet("/", async (ClaimsPrincipal usuario, AbitonmindContext db) =>
-        {
-            string usuarioId = usuario.IdDelUsuario();
-
-            List<PasoMinimo> pasosMinimos = await db.PasosMinimos.Where(pm => pm.UsuarioId == usuarioId && pm.FechaArchivado == null).ToListAsync();
-
-            List<PasoMinimoDto> result = pasosMinimos.Select(pm => PasoMinimoToDto(pm)).ToList();
-
-            return Results.Ok(result);
-        });
+        grupo.MapGet("/", ListarAsync);
 
         // Endpoint que dado un id, devuelve un Paso minimo.
-        grupo.MapGet("/{id:int}", async (int id, ClaimsPrincipal usuario, AbitonmindContext db) =>
-        {
-            var pasoMinimo = await BuscarPasoMinimoAsync(id, usuario.IdDelUsuario(), db);
-
-            if (pasoMinimo is null)
-            {
-                return Results.NotFound();
-            }
-
-            return Results.Ok(PasoMinimoToDto(pasoMinimo));
-        });
+        grupo.MapGet("/{id:int}", VerAsync);
 
         // Endpoint que crea un paso minimo.
-        grupo.MapPost("/", async (GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db) =>
-        {
-            var pasoMinimo = new PasoMinimo { UsuarioId = usuario.IdDelUsuario(), Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, ColorPasoMinimo = datos.ColorPasoMinimo };
-
-            db.PasosMinimos.Add(pasoMinimo);
-            await db.SaveChangesAsync();
-
-            return Results.Created($"/api/pasosminimos/{pasoMinimo.Id}", PasoMinimoToDto(pasoMinimo));
-        });
+        grupo.MapPost("/", CrearAsync);
 
         // Endpoint que edita un paso minimo
-        grupo.MapPut("/{id:int}", async (int id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db) =>
-        {
-            string usuarioId = usuario.IdDelUsuario();
-
-            var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
-
-            if (pasoMinimo is null)
-            {
-                return Results.NotFound();
-            }
-
-            pasoMinimo.Nombre = datos.Nombre;
-            pasoMinimo.Descripcion = datos.Descripcion;
-            pasoMinimo.Preparacion = datos.Preparacion;
-            pasoMinimo.ColorPasoMinimo = datos.ColorPasoMinimo;
-
-            await db.SaveChangesAsync();
-            return Results.NoContent();
-        });
+        grupo.MapPut("/{id:int}", EditarAsync);
 
         // Endpoint de eliminacion de un paso minimo, usa borrado logico
-        grupo.MapDelete("/{id:int}", async (int id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario) =>
-        {
-            string usuarioId = usuario.IdDelUsuario();
-            var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
-
-            if (pasoMinimo is null)
-            {
-                return Results.NotFound();
-            }
-
-            DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
-
-            pasoMinimo.FechaArchivado = hoy;
-
-            await db.SaveChangesAsync();
-
-            return Results.NoContent();
-        });
+        grupo.MapDelete("/{id:int}", EliminarAsync);
 
         // Suma uno a las repeticiones de un paso minimo.
-        grupo.MapPost("/{id:int}/sumar", async (int id, ClaimsPrincipal usuario, AbitonmindContext db) =>
-        {
-            string usuarioId = usuario.IdDelUsuario();
-            var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
-
-            if (pasoMinimo is null)
-            {
-                return Results.NotFound();
-            }
-
-            pasoMinimo.Repeticion++;
-
-            await db.SaveChangesAsync();
-
-            return Results.Ok(PasoMinimoToDto(pasoMinimo));
-        });
+        grupo.MapPost("/{id:int}/sumar", SumarAsync);
 
         // Resta uno a las repeticiones de un paso minimo.
-        grupo.MapPost("/{id:int}/restar", async (int id, ClaimsPrincipal usuario, AbitonmindContext db) =>
+        grupo.MapPost("/{id:int}/restar", RestarAsync);
+    }
+
+    /// <summary>
+    /// Método que obtiene una lista de pasos mínimos dado un usuario.
+    /// </summary>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <returns></returns>
+    private static async Task<Ok<List<PasoMinimoDto>>> ListarAsync(ClaimsPrincipal usuario, AbitonmindContext db)
+    {
+        string usuarioId = usuario.IdDelUsuario();
+
+        List<PasoMinimoDto> pasosMinimos = await db.ActivosDe(usuarioId)
+                                                .Select(ComoDto)
+                                                .ToListAsync();
+
+        return TypedResults.Ok(pasosMinimos);
+    }
+
+    /// <summary>
+    /// Método que sirve para obtener un paso minimo concreto.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <returns></returns> 
+    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> VerAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db)
+    {
+        PasoMinimoDto? pasoMinimo = await db.ActivosDe(usuario.IdDelUsuario())
+                            .Where(pm => pm.Id == id)
+                            .Select(ComoDto)
+                            .FirstOrDefaultAsync();
+
+        if (pasoMinimo is null)
         {
-            string usuarioId = usuario.IdDelUsuario();
-            var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
+            return TypedResults.NotFound();
+        }
 
-            if (pasoMinimo is null)
-            {
-                return Results.NotFound();
-            }
+        return TypedResults.Ok(pasoMinimo);
+    }
 
-            if (pasoMinimo.Repeticion >= 1)
-            {
-                pasoMinimo.Repeticion--;
-            }
+    /// <summary>
+    /// Método que crea un paso mínimo
+    /// </summary>
+    /// <param name="datos"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <returns></returns>
+    private static async Task<Created<PasoMinimoDto>> CrearAsync(GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    {
+        PasoMinimo pasoMinimo = new PasoMinimo { UsuarioId = usuario.IdDelUsuario(), Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, ColorPasoMinimo = datos.ColorPasoMinimo };
 
-            await db.SaveChangesAsync();
+        db.PasosMinimos.Add(pasoMinimo);
+        await db.SaveChangesAsync();
 
-            return Results.Ok(PasoMinimoToDto(pasoMinimo));
-        });
+        return TypedResults.Created($"/api/pasosminimos/{pasoMinimo.Id}", ComoDtoEnMemoria(pasoMinimo));
+    }
+
+    /// <summary>
+    /// Método que edita un paso mínimo.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="datos"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <returns></returns>
+    private static async Task<Results<NoContent, NotFound>> EditarAsync(int id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    {
+        string usuarioId = usuario.IdDelUsuario();
+
+        var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
+
+        if (pasoMinimo is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        pasoMinimo.Nombre = datos.Nombre;
+        pasoMinimo.Descripcion = datos.Descripcion;
+        pasoMinimo.Preparacion = datos.Preparacion;
+        pasoMinimo.ColorPasoMinimo = datos.ColorPasoMinimo;
+
+        await db.SaveChangesAsync();
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Método que elimina un paso mínimo.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <param name="hoyDelUsuario"></param>
+    /// <returns></returns>
+    private static async Task<Results<NoContent, NotFound>> EliminarAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    {
+        string usuarioId = usuario.IdDelUsuario();
+        var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
+
+        if (pasoMinimo is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
+
+        pasoMinimo.FechaArchivado = hoy;
+
+        await db.SaveChangesAsync();
+
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Método que suma 1 a las repeticiones.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <returns></returns>
+    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> SumarAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db)
+    {
+        string usuarioId = usuario.IdDelUsuario();
+        var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
+
+        if (pasoMinimo is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        pasoMinimo.Repeticion++;
+
+        await db.SaveChangesAsync();
+
+        return TypedResults.Ok(ComoDtoEnMemoria(pasoMinimo));
+    }
+
+    /// <summary>
+    /// Método que resta 1 a repeticiones
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="usuario"></param>
+    /// <param name="db"></param>
+    /// <returns></returns>
+    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> RestarAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db)
+    {
+        string usuarioId = usuario.IdDelUsuario();
+        var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
+
+        if (pasoMinimo is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (pasoMinimo.Repeticion >= 1)
+        {
+            pasoMinimo.Repeticion--;
+        }
+
+        await db.SaveChangesAsync();
+
+        return TypedResults.Ok(ComoDtoEnMemoria(pasoMinimo));
     }
 }

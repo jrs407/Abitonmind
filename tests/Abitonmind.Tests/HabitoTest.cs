@@ -1,4 +1,5 @@
 ﻿using Abitonmind.Core;
+using Abitonmind.Core.Contratos;
 
 namespace Abitonmind.Tests;
 
@@ -112,80 +113,80 @@ public class HabitoTest
     /// Comprueba que un hijo no pueda tener tener padre y hora al mismo tiempo.
     /// </summary>
     [Fact]
-    public void ErrorAlIrDespuesDe_DevuelveString_SiHijoConHora()
+    public void ErrorAlIrDespuesDe_DevuelveError_SiHijoConHora()
     {
         var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
         var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Domingo, HabitoAntecesorId = habito1.Id, Hora = new TimeOnly(2, 0) };
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
-        Assert.NotNull(result);
+        Assert.Equal(TiposDeError.HoraYAnterior, result?.Tipo);
     }
 
     /// <summary>
     /// Comprueba que de error si un hijo tiene un día que no tenga el padre.
     /// </summary>
     [Fact]
-    public void ErrorAlIrDespuesDe_DevuelveString_SiHijoSinHoraTieneDiaDistintoPadre()
+    public void ErrorAlIrDespuesDe_DevuelveError_SiHijoSinHoraTieneDiaDistintoPadre()
     {
         var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
         var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Martes | DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
-        Assert.NotNull(result);
+        Assert.Equal(TiposDeError.DiasFueraDelAnterior, result?.Tipo);
     }
 
     /// <summary>
     /// Comprueba que un habito hijo no pueda ser padre de si mismo.
     /// </summary>
     [Fact]
-    public void ErrorAlIrDespuesDe_DevuelveString_SiHijoIgualPadre()
+    public void ErrorAlIrDespuesDe_DevuelveError_SiHijoIgualPadre()
     {
         var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo};
         habito1.HabitoAntecesorId = habito1.Id;
 
         var result = habito1.ErrorAlIrDespuesDe(habito1);
 
-        Assert.NotNull(result);
+        Assert.Equal(TiposDeError.DespuesDeSiMismo, result?.Tipo);
     }
 
     /// <summary>
     /// Comprueba que de error si el padre está archivado.
     /// </summary>
     [Fact]
-    public void ErrorAlIrDespuesDe_DevuelveString_SiPadreArchivado()
+    public void ErrorAlIrDespuesDe_DevuelveError_SiPadreArchivado()
     {
         var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo, FechaArchivado = new DateOnly(2026, 10, 16) };
         var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
-        Assert.NotNull(result);
+        Assert.Equal(TiposDeError.AnteriorArchivado, result?.Tipo);
     }
 
     /// <summary>
     /// Comprueba que no se pueda poner un hijo sin dias en una cadena.
     /// </summary>
     [Fact]
-    public void ErrorAlIrDespuesDe_DevuelveString_SiHijoDiasNinguno()
+    public void ErrorAlIrDespuesDe_DevuelveError_SiHijoDiasNinguno()
     {
         var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
         var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Ninguno, HabitoAntecesorId = habito1.Id };
 
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
-        Assert.NotNull(result);
+        Assert.Equal(TiposDeError.SinDiasEnCadena, result?.Tipo);
     }
 
     /// <summary>
-    /// Comprueba que devuelva un string si tanto el padre como el hijo tienen como dias ninguno.
+    /// Comprueba que devuelva un error si tanto el padre como el hijo tienen como dias ninguno.
     /// </summary>
     [Fact]
-    public void ErrorAlIrDespuesDe_DevuelveString_SiLosDosHabitosDiaNinguno()
+    public void ErrorAlIrDespuesDe_DevuelveError_SiLosDosHabitosDiaNinguno()
     {
         var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Ninguno };
         var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Ninguno, HabitoAntecesorId = habito1.Id };
 
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
-        Assert.NotNull(result);
+        Assert.Equal(TiposDeError.SinDiasEnCadena, result?.Tipo);
     }
 }
