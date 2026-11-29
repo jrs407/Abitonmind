@@ -48,13 +48,13 @@ public static class Cadena
 
         cola.Enqueue(habitoId);
 
+        ILookup<int?, int> posterioresDe = antecesores.ToLookup(a => a.Value, a => a.Key);
+
         while(cola.Count > 0)
         {
             int actual = cola.Dequeue();
 
-            IEnumerable<int> listaIdHabitos = antecesores.Where(a => a.Value == actual).Select(a => a.Key);
-
-            foreach (int idHabitoActual in listaIdHabitos)
+            foreach (int idHabitoActual in posterioresDe[actual])
             {
                 cola.Enqueue(idHabitoActual);
                 result.Add(idHabitoActual);
