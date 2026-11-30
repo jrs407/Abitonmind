@@ -5,6 +5,7 @@ using Abitonmind.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Abitonmind.Api.Filtros;
 
 namespace Abitonmind.Api;
 
@@ -58,7 +59,7 @@ public static class HabitosEndpoints
         grupo.MapGet("/{id:guid}", VerAsync);
 
         // Endpoint que crea un habito.
-        grupo.MapPost("/", CrearAsync);
+        grupo.MapPost("/", CrearAsync).AddEndpointFilter<ReintentarSiLaClaveYaExiste>();
 
         // Endpoint que edita un habito.
         grupo.MapPut("/{id:guid}", EditarAsync);
@@ -119,13 +120,26 @@ public static class HabitosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <returns></returns>
-    private static async Task<Results<Created<HabitoDto>, ProblemHttpResult>> CrearAsync(GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Created<HabitoDto>, Ok<HabitoDto>, ProblemHttpResult>> CrearAsync(GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
     {
-        var habito = new Habito { UsuarioId = usuario.IdDelUsuario(), Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, Hora = datos.Hora, Dias = datos.Dias, Tipo = datos.Tipo, HabitoAntecesorId = datos.HabitoAntecesorId, ColorHabito = datos.ColorHabito, Recordatorio = datos.Recordatorio };
+        string usuarioId = usuario.IdDelUsuario();
+        Habito? existente = await db.Habitos.FindAsync(datos.Id);
+
+        if (existente is not null)
+        {
+            if (existente.UsuarioId != usuarioId)
+            {
+                return Problemas.Conflicto(TiposDeError.IdOcupado, "Ya existe un hábito con ese id.");
+            }
+
+            return TypedResults.Ok(ComoDtoEnMemoria(existente));
+        }
+
+        var habito = new Habito { UsuarioId = usuarioId, Id = datos.Id, Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, Hora = datos.Hora, Dias = datos.Dias, Tipo = datos.Tipo, HabitoAntecesorId = datos.HabitoAntecesorId, ColorHabito = datos.ColorHabito, Recordatorio = datos.Recordatorio };
 
         if (datos.HabitoAntecesorId is not null)
         {
-            var antecesor = await BuscarHabitoAsync(datos.HabitoAntecesorId.Value, usuario.IdDelUsuario(), db);
+            var antecesor = await BuscarHabitoAsync(datos.HabitoAntecesorId.Value, usuarioId, db);
 
             if (antecesor is null)
             {
@@ -157,6 +171,11 @@ public static class HabitosEndpoints
     /// <returns></returns>
     private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
     {
+        if(datos.Id != id)
+        {
+            return Problemas.Regla(TiposDeError.IdDistinto, "El id de la ruta y el del cuerpo no coinciden.");
+        }
+
         string usuarioId = usuario.IdDelUsuario();
 
         var habito = await BuscarHabitoAsync(id, usuarioId, db);

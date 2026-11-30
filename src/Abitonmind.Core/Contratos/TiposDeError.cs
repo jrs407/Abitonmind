@@ -55,4 +55,13 @@ public static class TiposDeError
     /// </summary>
     public const string NoTocaHoy = "urn:abitonmind:no-toca-hoy";
 
+    /// <summary>
+    /// Constante que sirve para identificar el error id ocupado, para asegurar que no pueda haber 2 elementos con el mismo id.
+    /// </summary>
+    public const string IdOcupado = "urn:abitonmind:id-ocupado";
+
+    /// <summary>
+    /// Constante que sirve para identificar el error id distinto, para asegurar que el id de la ruta y del cuerpo coincidan.
+    /// </summary>
+    public const string IdDistinto = "urn:abitonmind:id-distinto";
 }

@@ -16,11 +16,14 @@ public record PasoMinimoDto(Guid Id, string Nombre, string? Descripcion, string?
 /// <summary>
 /// Lo que la app envía para crear o editar un paso mínimo.
 /// </summary>
+/// <param name="Id"></param>
 /// <param name="Nombre"></param>
 /// <param name="Descripcion"></param>
 /// <param name="Preparacion"></param>
 /// <param name="ColorPasoMinimo"></param>
-public record GuardarPasoMinimoDto([Required(ErrorMessage = "El campo de nombre es obligatorio")]
+public record GuardarPasoMinimoDto(Guid Id,
+                                
+                                [Required(ErrorMessage = "El campo de nombre es obligatorio")]
                                 [MaxLength(Limites.Nombre, ErrorMessage = "El campo de nombre no puede superar los {1} caracteres")]
                                 string Nombre,
                                 
@@ -31,7 +34,7 @@ public record GuardarPasoMinimoDto([Required(ErrorMessage = "El campo de nombre 
                                 string? Preparacion,
                                 
                                 [EnumDataType(typeof(ColorEtiqueta), ErrorMessage = "No existe ese tipo de color para un paso minimo")]
-                                ColorEtiqueta? ColorPasoMinimo)
+                                ColorEtiqueta? ColorPasoMinimo) : IValidatableObject
 {
     /// <summary>
     /// El nombre, sin espacios al principio ni al final. Si solo tenía espacios, queda vacío y [Required] lo para.
@@ -47,4 +50,17 @@ public record GuardarPasoMinimoDto([Required(ErrorMessage = "El campo de nombre 
     /// La preparación, sin espacios al principio ni al final. Si solo tenía espacios, queda en null.
     /// </summary>
     public string? Preparacion { get; init; } = Textos.Limpio(Preparacion);
+
+    /// <summary>
+    /// Comprueba que el id sea obligatorio.
+    /// </summary>
+    /// <param name="validationContext"></param>
+    /// <returns></returns>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Id == Guid.Empty)
+        {
+            yield return new ValidationResult("El id del paso minimo no puede estar vacío.", [nameof(Id)]);
+        }
+    }
 }

@@ -17,4 +17,15 @@ public static class Problemas
     {
         return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, type: tipo, title: titulo);
     }
+
+    /// <summary>
+    /// Devuelve error 409 con su tipo.
+    /// </summary>
+    /// <param name="tipo"></param>
+    /// <param name="titulo"></param>
+    /// <returns></returns>
+    public static ProblemHttpResult Conflicto(string tipo, string titulo)
+    {
+        return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: tipo, title: titulo);
+    }
 }

@@ -20,6 +20,7 @@ public record HabitoDto(Guid Id, string Nombre, string? Descripcion, string? Pre
 /// <summary>
 /// Lo que la app envía para crear o editar un hábito.
 /// </summary>
+/// <param name="Id"></param>
 /// <param name="Nombre"></param>
 /// <param name="Descripcion"></param>
 /// <param name="Preparacion"></param>
@@ -29,7 +30,9 @@ public record HabitoDto(Guid Id, string Nombre, string? Descripcion, string? Pre
 /// <param name="HabitoAntecesorId"></param>
 /// <param name="ColorHabito"></param>
 /// <param name="Recordatorio"></param>
-public record GuardarHabitoDto([Required(ErrorMessage = "El nombre es obligatorio")]
+public record GuardarHabitoDto(Guid Id,
+
+                            [Required(ErrorMessage = "El nombre es obligatorio")]
                             [MaxLength(Limites.Nombre, ErrorMessage = "El nombre no puede superar los {1} caracteres")]
                             string Nombre,
 
@@ -70,12 +73,17 @@ public record GuardarHabitoDto([Required(ErrorMessage = "El nombre es obligatori
     public string? Preparacion { get; init; } = Textos.Limpio(Preparacion);
 
     /// <summary>
-    /// Comprueba que para que haya recordatorio, tenga que haber una hora.
+    /// Comprueba que para que haya recordatorio, tenga que haber una hora y también que el id sea obligatorio
     /// </summary>
     /// <param name="validationContext"></param>
     /// <returns></returns>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (Id == Guid.Empty)
+        {
+            yield return new ValidationResult("El id del habito no puede estar vacío.", [nameof(Id)]);
+        }
+
         if (Recordatorio && Hora is null)
         {
             yield return new ValidationResult("Solo puede haber un recordatorio si hay una hora de aviso.", [nameof(Recordatorio)]);

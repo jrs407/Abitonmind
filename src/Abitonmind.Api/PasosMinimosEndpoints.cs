@@ -5,6 +5,7 @@ using Abitonmind.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Abitonmind.Api.Filtros;
 
 
 namespace Abitonmind.Api;
@@ -63,7 +64,7 @@ public static class PasosMinimosEndpoints
         grupo.MapGet("/{id:guid}", VerAsync);
 
         // Endpoint que crea un paso minimo.
-        grupo.MapPost("/", CrearAsync);
+        grupo.MapPost("/", CrearAsync).AddEndpointFilter<ReintentarSiLaClaveYaExiste>();
 
         // Endpoint que edita un paso minimo
         grupo.MapPut("/{id:guid}", EditarAsync);
@@ -124,9 +125,22 @@ public static class PasosMinimosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <returns></returns>
-    private static async Task<Created<PasoMinimoDto>> CrearAsync(GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Created<PasoMinimoDto>, Ok<PasoMinimoDto>, ProblemHttpResult>> CrearAsync(GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
     {
-        PasoMinimo pasoMinimo = new PasoMinimo { UsuarioId = usuario.IdDelUsuario(), Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, ColorPasoMinimo = datos.ColorPasoMinimo };
+        string usuarioId = usuario.IdDelUsuario();
+        PasoMinimo? existente = await db.PasosMinimos.FindAsync(datos.Id);
+
+        if (existente is not null)
+        {
+            if (existente.UsuarioId != usuarioId)
+            {
+                return Problemas.Conflicto(TiposDeError.IdOcupado, "Ya existe un paso mínimo con ese id.");
+            }
+
+            return TypedResults.Ok(ComoDtoEnMemoria(existente));
+        }
+
+        PasoMinimo pasoMinimo = new PasoMinimo { Id = datos.Id, UsuarioId = usuarioId, Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, ColorPasoMinimo = datos.ColorPasoMinimo };
 
         db.PasosMinimos.Add(pasoMinimo);
         await db.SaveChangesAsync();
@@ -142,8 +156,13 @@ public static class PasosMinimosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound>> EditarAsync(Guid id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
     {
+        if(datos.Id != id)
+        {
+            return Problemas.Regla(TiposDeError.IdDistinto, "El id de la ruta y el del cuerpo no coinciden.");
+        }
+
         string usuarioId = usuario.IdDelUsuario();
 
         var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);

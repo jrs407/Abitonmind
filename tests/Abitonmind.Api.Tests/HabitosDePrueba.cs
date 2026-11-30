@@ -14,7 +14,7 @@ public static class HabitosDePrueba
     /// <returns>Los datos para crearlo o editarlo.</returns>
     public static GuardarHabitoDto HabitoValido(string nombre)
     {
-        return new GuardarHabitoDto(nombre, null, null, null, DiasSemana.Todos, null, null, null, false);
+        return new GuardarHabitoDto(Guid.NewGuid(), nombre, null, null, null, DiasSemana.Todos, null, null, null, false);
     }
 
     /// <summary>

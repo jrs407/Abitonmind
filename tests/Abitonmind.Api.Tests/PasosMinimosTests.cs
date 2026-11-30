@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Abitonmind.Core;
 using Abitonmind.Core.Contratos;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Abitonmind.Api.Tests;
 
@@ -23,6 +24,63 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
 
         Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
         Assert.Equal(0, paso!.Repeticion);
+    }
+
+    /// <summary>
+    /// Crear dos veces el mismo paso da 201 y 200, y solo hay uno.
+    /// </summary>
+    [Fact]
+    public async Task Crear_DosVeces_Da201Y200_YSoloHayUno()
+    {
+        HttpClient cliente = await api.ClienteNuevoAsync();
+        GuardarPasoMinimoDto meditar = Meditar();
+
+        HttpResponseMessage primera = await cliente.PostAsJsonAsync("/api/pasosminimos", meditar, _ct);
+        HttpResponseMessage segunda = await cliente.PostAsJsonAsync("/api/pasosminimos", meditar, _ct);
+        List<PasoMinimoDto>? pasos = await cliente.GetFromJsonAsync<List<PasoMinimoDto>>("/api/pasosminimos", _ct);
+
+        Assert.Equal(HttpStatusCode.Created, primera.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, segunda.StatusCode);
+        Assert.Single(pasos!, p => p.Id == meditar.Id);
+    }
+
+    /// <summary>
+    /// Crear con el id de un paso de otro usuario da 409, y el de ese usuario no cambia.
+    /// </summary>
+    [Fact]
+    public async Task Crear_ConElIdDeOtroUsuario_Da409_YNoCambiaElSuyo()
+    {
+        HttpClient ana = await api.ClienteNuevoAsync();
+        HttpClient luis = await api.ClienteNuevoAsync();
+        GuardarPasoMinimoDto meditar = Meditar();
+        await CrearAsync(ana, meditar);
+
+        HttpResponseMessage respuesta = await luis.PostAsJsonAsync("/api/pasosminimos", meditar with { Nombre = "Estirar" }, _ct);
+        PasoMinimoDto? deAna = await ana.GetFromJsonAsync<PasoMinimoDto>($"/api/pasosminimos/{meditar.Id}", _ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.IdOcupado, problema?.Type);
+        Assert.Equal("Meditar", deAna!.Nombre);
+    }
+
+    /// <summary>
+    /// Ana y Luis crean a la vez el mismo id, cinco veces cada uno: un 201, cuatro 200 y cinco 409.
+    /// </summary>
+    [Fact]
+    public async Task Crear_ALaVez_Da201_200Y409()
+    {
+        HttpClient ana = await api.ClienteNuevoAsync();
+        HttpClient luis = await api.ClienteNuevoAsync();
+        GuardarPasoMinimoDto meditar = Meditar();
+
+        IEnumerable<Task<HttpResponseMessage>> deAna = Enumerable.Range(0, 5).Select(_ => ana.PostAsJsonAsync("/api/pasosminimos", meditar, _ct));
+        IEnumerable<Task<HttpResponseMessage>> deLuis = Enumerable.Range(0, 5).Select(_ => luis.PostAsJsonAsync("/api/pasosminimos", meditar with { Nombre = "Estirar" }, _ct));
+        HttpResponseMessage[] respuestas = await Task.WhenAll(deAna.Concat(deLuis));
+
+        Assert.Single(respuestas, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.Equal(4, respuestas.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(5, respuestas.Count(r => r.StatusCode == HttpStatusCode.Conflict));
     }
 
     /// <summary>
@@ -101,12 +159,30 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     }
 
     /// <summary>
+    /// Editar con un id en el cuerpo distinto al de la ruta da 400.
+    /// </summary>
+    [Fact]
+    public async Task Editar_ConOtroIdEnElCuerpo_Da400()
+    {
+        HttpClient cliente = await api.ClienteNuevoAsync();
+        GuardarPasoMinimoDto meditar = Meditar();
+        await CrearAsync(cliente, meditar);
+
+        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/pasosminimos/{meditar.Id}", meditar with { Id = Guid.NewGuid() }, _ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.IdDistinto, problema?.Type);
+    }
+
+    /// <summary>
     /// Pasos que la API no tiene que aceptar, cada uno con el campo que tiene que fallar.
     /// </summary>
     public static TheoryData<GuardarPasoMinimoDto, string> PasosNoValidos =>
     [
         (Meditar() with { Nombre = "" }, "Nombre"),
         (Meditar() with { ColorPasoMinimo = (ColorEtiqueta)99 }, "ColorPasoMinimo"),
+        (Meditar() with { Id = Guid.Empty }, "Id"),
     ];
 
     /// <summary>
@@ -171,7 +247,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     /// </summary>
     private static GuardarPasoMinimoDto Meditar()
     {
-        return new GuardarPasoMinimoDto("Meditar", null, null, null);
+        return new GuardarPasoMinimoDto(Guid.NewGuid(), "Meditar", null, null, null);
     }
 
     /// <summary>
