@@ -10,7 +10,7 @@ public class Habito
     /// <summary>
     /// Id del hábito.
     /// </summary>
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     /// <summary>
     /// El id del usuario al que va asociado un hábito.
@@ -55,7 +55,7 @@ public class Habito
     /// <summary>
     /// Guarda el id si lo hubiera de un habito que se hace antes de este, en caso de null, no tiene antecesor.
     /// </summary>
-    public int? HabitoAntecesorId { get; set; }
+    public Guid? HabitoAntecesorId { get; set; }
 
     /// <summary>
     /// El color con el que se coloreará el habito.

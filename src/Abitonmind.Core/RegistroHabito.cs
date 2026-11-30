@@ -6,14 +6,9 @@ namespace Abitonmind.Core;
 public class RegistroHabito
 {
     /// <summary>
-    /// Id del registro
-    /// </summary>
-    public int Id { get; set; }
-
-    /// <summary>
     /// Id del hábito al que hace referencia el registro.
     /// </summary>
-    public int HabitoId { get; set; }
+    public Guid HabitoId { get; set; }
 
     /// <summary>
     /// Fecha de realización del hábito.

@@ -89,8 +89,8 @@ public class HabitoTest
     [Fact]
     public void ErrorAlIrDespuesDe_DevuelveNull_SiHijoSinHoraMismoDiaAnterior()
     {
-        var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
-        var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
+        var habito1 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
+        var habito2 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
         Assert.Null(result);
@@ -102,8 +102,8 @@ public class HabitoTest
     [Fact]
     public void ErrorAlIrDespuesDe_DevuelveNull_SiHijoSinHoraContenidoDiaAnterior()
     {
-        var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
-        var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
+        var habito1 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
+        var habito2 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
         Assert.Null(result);
@@ -115,8 +115,8 @@ public class HabitoTest
     [Fact]
     public void ErrorAlIrDespuesDe_DevuelveError_SiHijoConHora()
     {
-        var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
-        var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Domingo, HabitoAntecesorId = habito1.Id, Hora = new TimeOnly(2, 0) };
+        var habito1 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
+        var habito2 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Domingo, HabitoAntecesorId = habito1.Id, Hora = new TimeOnly(2, 0) };
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
         Assert.Equal(TiposDeError.HoraYAnterior, result?.Tipo);
@@ -128,8 +128,8 @@ public class HabitoTest
     [Fact]
     public void ErrorAlIrDespuesDe_DevuelveError_SiHijoSinHoraTieneDiaDistintoPadre()
     {
-        var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
-        var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Martes | DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
+        var habito1 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
+        var habito2 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Martes | DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
         Assert.Equal(TiposDeError.DiasFueraDelAnterior, result?.Tipo);
@@ -141,7 +141,7 @@ public class HabitoTest
     [Fact]
     public void ErrorAlIrDespuesDe_DevuelveError_SiHijoIgualPadre()
     {
-        var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo};
+        var habito1 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo};
         habito1.HabitoAntecesorId = habito1.Id;
 
         var result = habito1.ErrorAlIrDespuesDe(habito1);
@@ -155,8 +155,8 @@ public class HabitoTest
     [Fact]
     public void ErrorAlIrDespuesDe_DevuelveError_SiPadreArchivado()
     {
-        var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo, FechaArchivado = new DateOnly(2026, 10, 16) };
-        var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
+        var habito1 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo, FechaArchivado = new DateOnly(2026, 10, 16) };
+        var habito2 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Domingo, HabitoAntecesorId = habito1.Id };
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
         Assert.Equal(TiposDeError.AnteriorArchivado, result?.Tipo);
@@ -168,8 +168,8 @@ public class HabitoTest
     [Fact]
     public void ErrorAlIrDespuesDe_DevuelveError_SiHijoDiasNinguno()
     {
-        var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
-        var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Ninguno, HabitoAntecesorId = habito1.Id };
+        var habito1 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Lunes | DiasSemana.Jueves | DiasSemana.Domingo };
+        var habito2 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Ninguno, HabitoAntecesorId = habito1.Id };
 
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 
@@ -182,8 +182,8 @@ public class HabitoTest
     [Fact]
     public void ErrorAlIrDespuesDe_DevuelveError_SiLosDosHabitosDiaNinguno()
     {
-        var habito1 = new Habito { Id = 1, Nombre = "Hacer la cama", Dias = DiasSemana.Ninguno };
-        var habito2 = new Habito { Id = 2, Nombre = "Hacer la cama", Dias = DiasSemana.Ninguno, HabitoAntecesorId = habito1.Id };
+        var habito1 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Ninguno };
+        var habito2 = new Habito { Id = Guid.NewGuid(), Nombre = "Hacer la cama", Dias = DiasSemana.Ninguno, HabitoAntecesorId = habito1.Id };
 
         var result = habito2.ErrorAlIrDespuesDe(habito1);
 

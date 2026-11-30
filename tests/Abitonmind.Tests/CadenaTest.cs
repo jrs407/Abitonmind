@@ -4,15 +4,21 @@ namespace Abitonmind.Tests;
 
 public class CadenaTest
 {
+    // Ids fijos para los tests: se ordenan igual que los números 1, 2, 3 y 4.
+    private static readonly Guid Uno = new("00000000-0000-0000-0000-000000000001");
+    private static readonly Guid Dos = new("00000000-0000-0000-0000-000000000002");
+    private static readonly Guid Tres = new("00000000-0000-0000-0000-000000000003");
+    private static readonly Guid Cuatro = new("00000000-0000-0000-0000-000000000004");
+
     /// <summary>
     /// Comprueba que un habito, no pueda tener como padre, a si mismo.
     /// </summary>
     [Fact]
     public void ProvocaCiclo_DevuelveTrue_SiADespuesDeSiMismo()
     {
-        var antecesores = new Dictionary<int, int?> { [1] = null, [2] = 1 };
+        var antecesores = new Dictionary<Guid, Guid?> { [Uno] = null, [Dos] = Uno };
 
-        var result = Cadena.ProvocaCiclo(1, 1, antecesores);
+        var result = Cadena.ProvocaCiclo(Uno, Uno, antecesores);
 
         Assert.True(result);
     }
@@ -23,9 +29,9 @@ public class CadenaTest
     [Fact]
     public void ProvocaCiclo_DevuelveTrue_SiSePoneElHijoComoPadre()
     {
-        var antecesores = new Dictionary<int, int?> { [1] = null, [2] = 1 };
+        var antecesores = new Dictionary<Guid, Guid?> { [Uno] = null, [Dos] = Uno };
 
-        var result = Cadena.ProvocaCiclo(1, 2, antecesores);
+        var result = Cadena.ProvocaCiclo(Uno, Dos, antecesores);
 
         Assert.True(result);
     }
@@ -36,9 +42,9 @@ public class CadenaTest
     [Fact]
     public void ProvocaCiclo_DevuelveTrue_SiSePoneElNietoComoPadre()
     {
-        var antecesores = new Dictionary<int, int?> { [1] = null, [2] = 1, [3] = 2 };
+        var antecesores = new Dictionary<Guid, Guid?> { [Uno] = null, [Dos] = Uno, [Tres] = Dos };
 
-        var result = Cadena.ProvocaCiclo(1, 3, antecesores);
+        var result = Cadena.ProvocaCiclo(Uno, Tres, antecesores);
 
         Assert.True(result);
     }
@@ -49,9 +55,9 @@ public class CadenaTest
     [Fact]
     public void ProvocaCiclo_DevuelveFalse_SiDosHabitosIndependientes()
     {
-        var antecesores = new Dictionary<int, int?> { [1] = null, [2] = null };
+        var antecesores = new Dictionary<Guid, Guid?> { [Uno] = null, [Dos] = null };
 
-        var result = Cadena.ProvocaCiclo(1, 2, antecesores);
+        var result = Cadena.ProvocaCiclo(Uno, Dos, antecesores);
 
         Assert.False(result);
     }
@@ -62,9 +68,9 @@ public class CadenaTest
     [Fact]
     public void ProvocaCiclo_DevuelveFalse_SiSePoneSecuenciaCorrecta()
     {
-        var antecesores = new Dictionary<int, int?> { [1] = null, [2] = 1, [3] = 2 };
+        var antecesores = new Dictionary<Guid, Guid?> { [Uno] = null, [Dos] = Uno, [Tres] = Dos };
 
-        var result = Cadena.ProvocaCiclo(3, 1, antecesores);
+        var result = Cadena.ProvocaCiclo(Tres, Uno, antecesores);
 
         Assert.False(result);
     }
@@ -75,9 +81,9 @@ public class CadenaTest
     [Fact]
     public void ProvocaCiclo_DevuelveFalse_SiSePoneSecuenciaLargaHabitoIndependiente()
     {
-        var antecesores = new Dictionary<int, int?> { [1] = null, [2] = 1, [3] = 2, [4] = null };
+        var antecesores = new Dictionary<Guid, Guid?> { [Uno] = null, [Dos] = Uno, [Tres] = Dos, [Cuatro] = null };
 
-        var result = Cadena.ProvocaCiclo(4, 3, antecesores);
+        var result = Cadena.ProvocaCiclo(Cuatro, Tres, antecesores);
 
         Assert.False(result);
     }
@@ -88,9 +94,9 @@ public class CadenaTest
     [Fact]
     public void ProvocaCiclo_DevuelveTrue_ComprobacionSeguridad()
     {
-        var antecesores = new Dictionary<int, int?> { [1] = 2, [2] = 1, [3] = null };
+        var antecesores = new Dictionary<Guid, Guid?> { [Uno] = Dos, [Dos] = Uno, [Tres] = null };
 
-        var result = Cadena.ProvocaCiclo(3, 1, antecesores);
+        var result = Cadena.ProvocaCiclo(Tres, Uno, antecesores);
 
         Assert.True(result);
     }
@@ -101,11 +107,11 @@ public class CadenaTest
     [Fact]
     public void HabitosPosteriores_Devuelve2y3_CompruebaQueDevuelveLaListadeHabitosPosterioresEnCadena()
     {
-        var habitos = new Dictionary<int, int?> { [1] = null, [2] = 1, [3] = 2 };
+        var habitos = new Dictionary<Guid, Guid?> { [Uno] = null, [Dos] = Uno, [Tres] = Dos };
 
-        var result = Cadena.HabitosPosteriores(1, habitos);
+        var result = Cadena.HabitosPosteriores(Uno, habitos);
 
-        Assert.Equal(new[] { 2, 3 }, result.Order());
+        Assert.Equal(new[] { Dos, Tres }, result.Order());
     }
 
     /// <summary>
@@ -114,11 +120,11 @@ public class CadenaTest
     [Fact]
     public void HabitosPosteriores_Devuelve2y3_CompruebaQueDevuelveLaListadeHabitosPosterioresDosHijos()
     {
-        var habitos = new Dictionary<int, int?> { [1] = null, [2] = 1, [3] = 1 };
+        var habitos = new Dictionary<Guid, Guid?> { [Uno] = null, [Dos] = Uno, [Tres] = Uno };
 
-        var result = Cadena.HabitosPosteriores(1, habitos);
+        var result = Cadena.HabitosPosteriores(Uno, habitos);
 
-        Assert.Equal(new[] { 2, 3 }, result.Order());
+        Assert.Equal(new[] { Dos, Tres }, result.Order());
     }
 
     /// <summary>
@@ -127,9 +133,9 @@ public class CadenaTest
     [Fact]
     public void HabitosPosteriores_DevuelveListaVacia_CompruebaQueDevuelveLaListaVaciaDeUnHabitoSinHijos()
     {
-        var habitos = new Dictionary<int, int?> { [1] = null };
+        var habitos = new Dictionary<Guid, Guid?> { [Uno] = null };
 
-        List<int> result = Cadena.HabitosPosteriores(1, habitos);
+        List<Guid> result = Cadena.HabitosPosteriores(Uno, habitos);
 
         Assert.Empty(result);
     }
@@ -140,10 +146,10 @@ public class CadenaTest
     [Fact]
     public void HabitosPosteriores_Devuelve3_CompruebaQueSoloDevuelvaElPosterior()
     {
-        var habitos = new Dictionary<int, int?> { [1] = null, [2] = 1, [3] = 2, [4] = null };
+        var habitos = new Dictionary<Guid, Guid?> { [Uno] = null, [Dos] = Uno, [Tres] = Dos, [Cuatro] = null };
 
-        List<int> result = Cadena.HabitosPosteriores(2, habitos);
+        List<Guid> result = Cadena.HabitosPosteriores(Dos, habitos);
 
-        Assert.Equal(new[] { 3 }, result.Order());
+        Assert.Equal(new[] { Tres }, result.Order());
     }
 }

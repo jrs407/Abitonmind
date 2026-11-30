@@ -31,7 +31,7 @@ public static class PasosMinimosEndpoints
     /// <param name="usuarioId"></param>
     /// <param name="db"></param>
     /// <returns></returns>
-    private static async Task<PasoMinimo?> BuscarPasoMinimoAsync(int id, string usuarioId, AbitonmindContext db)
+    private static async Task<PasoMinimo?> BuscarPasoMinimoAsync(Guid id, string usuarioId, AbitonmindContext db)
     {
         return await db.ActivosDe(usuarioId).FirstOrDefaultAsync(pm => pm.Id == id);
     }
@@ -60,22 +60,22 @@ public static class PasosMinimosEndpoints
         grupo.MapGet("/", ListarAsync);
 
         // Endpoint que dado un id, devuelve un Paso minimo.
-        grupo.MapGet("/{id:int}", VerAsync);
+        grupo.MapGet("/{id:guid}", VerAsync);
 
         // Endpoint que crea un paso minimo.
         grupo.MapPost("/", CrearAsync);
 
         // Endpoint que edita un paso minimo
-        grupo.MapPut("/{id:int}", EditarAsync);
+        grupo.MapPut("/{id:guid}", EditarAsync);
 
         // Endpoint de eliminacion de un paso minimo, usa borrado logico
-        grupo.MapDelete("/{id:int}", EliminarAsync);
+        grupo.MapDelete("/{id:guid}", EliminarAsync);
 
         // Suma uno a las repeticiones de un paso minimo.
-        grupo.MapPost("/{id:int}/sumar", SumarAsync);
+        grupo.MapPost("/{id:guid}/sumar", SumarAsync);
 
         // Resta uno a las repeticiones de un paso minimo.
-        grupo.MapPost("/{id:int}/restar", RestarAsync);
+        grupo.MapPost("/{id:guid}/restar", RestarAsync);
     }
 
     /// <summary>
@@ -102,7 +102,7 @@ public static class PasosMinimosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <returns></returns> 
-    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> VerAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> VerAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db)
     {
         PasoMinimoDto? pasoMinimo = await db.ActivosDe(usuario.IdDelUsuario())
                             .Where(pm => pm.Id == id)
@@ -142,7 +142,7 @@ public static class PasosMinimosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound>> EditarAsync(int id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<NoContent, NotFound>> EditarAsync(Guid id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
     {
         string usuarioId = usuario.IdDelUsuario();
 
@@ -170,7 +170,7 @@ public static class PasosMinimosEndpoints
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound>> EliminarAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound>> EliminarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
     {
         string usuarioId = usuario.IdDelUsuario();
         var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
@@ -196,7 +196,7 @@ public static class PasosMinimosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <returns></returns>
-    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> SumarAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> SumarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db)
     {
         string usuarioId = usuario.IdDelUsuario();
         var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
@@ -220,7 +220,7 @@ public static class PasosMinimosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <returns></returns>
-    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> RestarAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> RestarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db)
     {
         string usuarioId = usuario.IdDelUsuario();
         var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);

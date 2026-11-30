@@ -5,10 +5,6 @@ namespace Abitonmind.Core;
 /// </summary>
 public class DiaCerrado
 {
-    /// <summary>
-    /// Id del día que se ha cerrado y guardado.
-    /// </summary>
-    public int Id { get; set; }
 
     /// <summary>
     /// Usuario que va asociado el día cerrado.

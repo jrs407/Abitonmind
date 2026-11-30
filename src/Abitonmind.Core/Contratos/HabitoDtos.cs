@@ -15,7 +15,7 @@ namespace Abitonmind.Core.Contratos;
 /// <param name="HabitoAntecesorId"></param>
 /// <param name="ColorHabito"></param>
 /// <param name="Recordatorio"></param>
-public record HabitoDto(int Id, string Nombre, string? Descripcion, string? Preparacion, TimeOnly? Hora, DiasSemana Dias, TipoHabito? Tipo, int? HabitoAntecesorId, ColorEtiqueta? ColorHabito, bool Recordatorio);
+public record HabitoDto(Guid Id, string Nombre, string? Descripcion, string? Preparacion, TimeOnly? Hora, DiasSemana Dias, TipoHabito? Tipo, Guid? HabitoAntecesorId, ColorEtiqueta? ColorHabito, bool Recordatorio);
 
 /// <summary>
 /// Lo que la app envía para crear o editar un hábito.
@@ -47,7 +47,7 @@ public record GuardarHabitoDto([Required(ErrorMessage = "El nombre es obligatori
                             [EnumDataType(typeof(TipoHabito), ErrorMessage = "No existe ese tipo de habito")]
                             TipoHabito? Tipo,
 
-                            int? HabitoAntecesorId,
+                            Guid? HabitoAntecesorId,
 
                             [EnumDataType(typeof(ColorEtiqueta), ErrorMessage = "No existe ese tipo de color para un habito")]
                             ColorEtiqueta? ColorHabito,

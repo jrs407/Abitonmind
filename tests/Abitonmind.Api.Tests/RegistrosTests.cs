@@ -170,14 +170,14 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
     /// <param name="zona">La zona horaria del usuario.</param>
     /// <param name="dias">Los días en los que toca el hábito.</param>
     /// <returns>El cliente con la sesión del usuario y el id del hábito.</returns>
-    private async Task<(HttpClient Cliente, int Id)> UsuarioConHabitoAsync(DateTimeOffset momento, string zona, DiasSemana dias)
+    private async Task<(HttpClient Cliente, Guid Id)> UsuarioConHabitoAsync(DateTimeOffset momento, string zona, DiasSemana dias)
     {
         HttpClient cliente = await api.ConReloj(momento).ClienteNuevoAsync();
 
         HttpResponseMessage respuesta = await cliente.PutAsJsonAsync("/api/preferencias", new PreferenciaDto(false, ReglaRacha.AlMenosUno, zona), _ct);
         respuesta.EnsureSuccessStatusCode();
 
-        int id = await cliente.CrearHabitoAsync(HabitoValido("Leer") with { Dias = dias });
+        Guid id = await cliente.CrearHabitoAsync(HabitoValido("Leer") with { Dias = dias });
 
         return (cliente, id);
     }
@@ -185,7 +185,7 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
     /// <summary>
     /// La ruta para marcar o desmarcar un hábito en una fecha, escrita como año-mes-día (2026-11-26).
     /// </summary>
-    private static string RutaDelRegistro(int id, string fecha)
+    private static string RutaDelRegistro(Guid id, string fecha)
     {
         return $"/api/habitos/{id}/registros/{fecha}";
     }

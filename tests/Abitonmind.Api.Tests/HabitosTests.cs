@@ -129,7 +129,7 @@ public class HabitosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
     {
         HttpClient ana = await api.ClienteNuevoAsync();
         HttpClient luis = await api.ClienteNuevoAsync();
-        int id = await ana.CrearHabitoAsync(HabitoValido("Leer"));
+        Guid id = await ana.CrearHabitoAsync(HabitoValido("Leer"));
         string ruta = $"/api/habitos/{id}";
 
         HttpResponseMessage[] respuestas =
@@ -168,7 +168,7 @@ public class HabitosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
         GuardarHabitoDto leer = HabitoValido("Leer");
-        int id = await cliente.CrearHabitoAsync(leer);
+        Guid id = await cliente.CrearHabitoAsync(leer);
 
         HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{id}", leer with { Nombre = "Leer 10 páginas" }, _ct);
         HabitoDto? visto = await cliente.GetFromJsonAsync<HabitoDto>($"/api/habitos/{id}", _ct);
@@ -184,7 +184,7 @@ public class HabitosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
     public async Task Eliminar_Da204_YYaNoSeVe()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int id = await cliente.CrearHabitoAsync(HabitoValido("Leer"));
+        Guid id = await cliente.CrearHabitoAsync(HabitoValido("Leer"));
 
         HttpResponseMessage respuesta = await cliente.DeleteAsync($"/api/habitos/{id}", _ct);
         HttpResponseMessage pedido = await cliente.GetAsync($"/api/habitos/{id}", _ct);
@@ -203,7 +203,7 @@ public class HabitosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
 
-        HttpResponseMessage respuesta = await cliente.GetAsync("/api/habitos/999999", _ct);
+        HttpResponseMessage respuesta = await cliente.GetAsync($"/api/habitos/{Guid.NewGuid()}", _ct);
 
         Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
     }

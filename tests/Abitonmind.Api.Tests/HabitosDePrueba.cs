@@ -23,7 +23,7 @@ public static class HabitosDePrueba
     /// <param name="cliente">El cliente con la sesión del usuario.</param>
     /// <param name="datos">Los datos del hábito.</param>
     /// <returns>El id del hábito creado.</returns>
-    public static async Task<int> CrearHabitoAsync(this HttpClient cliente, GuardarHabitoDto datos)
+    public static async Task<Guid> CrearHabitoAsync(this HttpClient cliente, GuardarHabitoDto datos)
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
 

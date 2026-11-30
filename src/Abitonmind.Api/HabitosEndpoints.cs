@@ -26,7 +26,7 @@ public static class HabitosEndpoints
     /// <summary>
     /// Busca un hábito por su id, pero solo si es del usuario indicado y no está archivado. Si no se cumple alguna de las tres cosas, devuelve null.
     /// </summary>
-    private static async Task<Habito?> BuscarHabitoAsync(int id, string usuarioId, AbitonmindContext db)
+    private static async Task<Habito?> BuscarHabitoAsync(Guid id, string usuarioId, AbitonmindContext db)
     {
         return await db.ActivosDe(usuarioId).FirstOrDefaultAsync(h => h.Id == id);
     }
@@ -55,22 +55,22 @@ public static class HabitosEndpoints
         grupo.MapGet("/", ListarAsync);
 
         // Endpoint que dado un id, devuelve un habito.
-        grupo.MapGet("/{id:int}", VerAsync);
+        grupo.MapGet("/{id:guid}", VerAsync);
 
         // Endpoint que crea un habito.
         grupo.MapPost("/", CrearAsync);
 
         // Endpoint que edita un habito.
-        grupo.MapPut("/{id:int}", EditarAsync);
+        grupo.MapPut("/{id:guid}", EditarAsync);
 
         // Endpoint de eliminacion de habito, usa borrado logico
-        grupo.MapDelete("/{id:int}", EliminarAsync);
+        grupo.MapDelete("/{id:guid}", EliminarAsync);
 
         // Endpoint que marca un habito como hecho en una fecha.
-        grupo.MapPut("/{id:int}/registros/{fecha:datetime}", MarcarAsync);
+        grupo.MapPut("/{id:guid}/registros/{fecha:datetime}", MarcarAsync);
 
         // Endpoint que desmarca un habito en una fecha.
-        grupo.MapDelete("/{id:int}/registros/{fecha:datetime}", DesmarcarAsync);
+        grupo.MapDelete("/{id:guid}/registros/{fecha:datetime}", DesmarcarAsync);
     }
 
     /// <summary>
@@ -97,7 +97,7 @@ public static class HabitosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <returns></returns>
-    private static async Task<Results<Ok<HabitoDto>, NotFound>> VerAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Ok<HabitoDto>, NotFound>> VerAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db)
     {
         HabitoDto? habito = await db.ActivosDe(usuario.IdDelUsuario())
                     .Where(h => h.Id == id)
@@ -155,7 +155,7 @@ public static class HabitosEndpoints
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(int id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
     {
         string usuarioId = usuario.IdDelUsuario();
 
@@ -176,7 +176,7 @@ public static class HabitosEndpoints
         habito.Recordatorio = datos.Recordatorio;
         habito.Tipo = datos.Tipo;
 
-        Dictionary<int, int?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
+        Dictionary<Guid, Guid?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
 
         if (datos.HabitoAntecesorId is not null)
         {
@@ -200,7 +200,7 @@ public static class HabitosEndpoints
             }
         }
 
-        List<int> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
+        List<Guid> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
 
         List<Habito> habitosPosteriores = await db.Habitos.Where(h => idsHabitosPosteriores.Contains(h.Id) && h.FechaArchivado == null).ToListAsync();
 
@@ -229,7 +229,7 @@ public static class HabitosEndpoints
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound>> EliminarAsync(int id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound>> EliminarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
     {
         string usuarioId = usuario.IdDelUsuario();
         var habito = await BuscarHabitoAsync(id, usuarioId, db);
@@ -239,9 +239,9 @@ public static class HabitosEndpoints
             return TypedResults.NotFound();
         }
 
-        Dictionary<int, int?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
+        Dictionary<Guid, Guid?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
 
-        List<int> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
+        List<Guid> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
 
         List<Habito> habitosPosteriores = await db.Habitos.Where(h => idsHabitosPosteriores.Contains(h.Id) && h.FechaArchivado == null).ToListAsync();
 
@@ -268,7 +268,7 @@ public static class HabitosEndpoints
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> MarcarAsync(int id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> MarcarAsync(Guid id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
     {
         string usuarioId = usuario.IdDelUsuario();
 
@@ -311,7 +311,7 @@ public static class HabitosEndpoints
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> DesmarcarAsync(int id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> DesmarcarAsync(Guid id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
     {
         string usuarioId = usuario.IdDelUsuario();
         var habito = await BuscarHabitoAsync(id, usuarioId, db);

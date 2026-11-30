@@ -180,15 +180,13 @@ namespace Abitonmind.Data.Migrations
                 name: "DiasCerrados",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     UsuarioId = table.Column<string>(type: "text", nullable: false),
                     Fecha = table.Column<DateOnly>(type: "date", nullable: false),
                     SeCumplio = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_DiasCerrados", x => x.Id);
+                    table.PrimaryKey("PK_DiasCerrados", x => new { x.UsuarioId, x.Fecha });
                     table.ForeignKey(
                         name: "FK_DiasCerrados_AspNetUsers_UsuarioId",
                         column: x => x.UsuarioId,
@@ -201,8 +199,7 @@ namespace Abitonmind.Data.Migrations
                 name: "Habitos",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UsuarioId = table.Column<string>(type: "text", nullable: false),
                     Nombre = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     Descripcion = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
@@ -211,7 +208,7 @@ namespace Abitonmind.Data.Migrations
                     Dias = table.Column<int>(type: "integer", nullable: false),
                     Tipo = table.Column<int>(type: "integer", nullable: true),
                     FechaArchivado = table.Column<DateOnly>(type: "date", nullable: true),
-                    HabitoAntecesorId = table.Column<int>(type: "integer", nullable: true),
+                    HabitoAntecesorId = table.Column<Guid>(type: "uuid", nullable: true),
                     ColorHabito = table.Column<int>(type: "integer", nullable: true),
                     Recordatorio = table.Column<bool>(type: "boolean", nullable: false)
                 },
@@ -236,8 +233,7 @@ namespace Abitonmind.Data.Migrations
                 name: "PasosMinimos",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UsuarioId = table.Column<string>(type: "text", nullable: false),
                     Nombre = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     Descripcion = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
@@ -261,14 +257,12 @@ namespace Abitonmind.Data.Migrations
                 name: "RegistroHabitos",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    HabitoId = table.Column<int>(type: "integer", nullable: false),
+                    HabitoId = table.Column<Guid>(type: "uuid", nullable: false),
                     Fecha = table.Column<DateOnly>(type: "date", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_RegistroHabitos", x => x.Id);
+                    table.PrimaryKey("PK_RegistroHabitos", x => new { x.HabitoId, x.Fecha });
                     table.ForeignKey(
                         name: "FK_RegistroHabitos_Habitos_HabitoId",
                         column: x => x.HabitoId,
@@ -334,12 +328,6 @@ namespace Abitonmind.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_DiasCerrados_UsuarioId_Fecha",
-                table: "DiasCerrados",
-                columns: new[] { "UsuarioId", "Fecha" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Habitos_HabitoAntecesorId",
                 table: "Habitos",
                 column: "HabitoAntecesorId");
@@ -353,17 +341,6 @@ namespace Abitonmind.Data.Migrations
                 name: "IX_PasosMinimos_UsuarioId",
                 table: "PasosMinimos",
                 column: "UsuarioId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RegistroHabitos_Fecha_HabitoId",
-                table: "RegistroHabitos",
-                columns: new[] { "Fecha", "HabitoId" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RegistroHabitos_HabitoId",
-                table: "RegistroHabitos",
-                column: "HabitoId");
         }
 
         /// <inheritdoc />

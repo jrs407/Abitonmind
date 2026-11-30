@@ -18,7 +18,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     public async Task CrearDespues_ConHora_Da400()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
+        Guid levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
 
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { Hora = new TimeOnly(7, 30), HabitoAntecesorId = levantarseId }, _ct);
 
@@ -34,7 +34,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     public async Task CrearDespues_ConUnDiaQueElAnteriorNoTiene_Da400()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse") with { Dias = DiasSemana.Lunes | DiasSemana.Martes });
+        Guid levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse") with { Dias = DiasSemana.Lunes | DiasSemana.Martes });
 
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { Dias = DiasSemana.Lunes | DiasSemana.Sabado, HabitoAntecesorId = levantarseId }, _ct);
 
@@ -51,7 +51,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
 
-        HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { HabitoAntecesorId = 999999 }, _ct);
+        HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { HabitoAntecesorId = Guid.NewGuid() }, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
@@ -66,7 +66,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     {
         HttpClient ana = await api.ClienteNuevoAsync();
         HttpClient luis = await api.ClienteNuevoAsync();
-        int levantarseDeAnaId = await ana.CrearHabitoAsync(HabitoValido("Levantarse"));
+        Guid levantarseDeAnaId = await ana.CrearHabitoAsync(HabitoValido("Levantarse"));
 
         HttpResponseMessage respuesta = await luis.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { HabitoAntecesorId = levantarseDeAnaId }, _ct);
 
@@ -82,7 +82,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     public async Task CrearDespues_ConLosMismosDias_Da201ConSuAnterior()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
+        Guid levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
 
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Hacer la cama") with { HabitoAntecesorId = levantarseId }, _ct);
         HabitoDto? hacerLaCama = await respuesta.Content.ReadFromJsonAsync<HabitoDto>(_ct);
@@ -99,8 +99,8 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
         GuardarHabitoDto levantarse = HabitoValido("Levantarse");
-        int levantarseId = await cliente.CrearHabitoAsync(levantarse);
-        int dientesId = await cliente.CrearHabitoAsync(HabitoValido("Dientes") with { HabitoAntecesorId = levantarseId });
+        Guid levantarseId = await cliente.CrearHabitoAsync(levantarse);
+        Guid dientesId = await cliente.CrearHabitoAsync(HabitoValido("Dientes") with { HabitoAntecesorId = levantarseId });
 
         HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{levantarseId}", levantarse with { HabitoAntecesorId = dientesId }, _ct);
 
@@ -117,7 +117,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
         GuardarHabitoDto levantarse = HabitoValido("Levantarse");
-        int levantarseId = await cliente.CrearHabitoAsync(levantarse);
+        Guid levantarseId = await cliente.CrearHabitoAsync(levantarse);
 
         HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{levantarseId}", levantarse with { HabitoAntecesorId = levantarseId }, _ct);
 
@@ -133,7 +133,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     public async Task CrearDespues_SinDias_Da400()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
+        Guid levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
 
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Desayunar") with { Dias = DiasSemana.Ninguno, HabitoAntecesorId = levantarseId }, _ct);
 
@@ -149,7 +149,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     public async Task CrearSinDias_DespuesDeUnoSinDias_Da400()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int trasteroId = await cliente.CrearHabitoAsync(HabitoValido("Ordenar el trastero") with { Dias = DiasSemana.Ninguno });
+        Guid trasteroId = await cliente.CrearHabitoAsync(HabitoValido("Ordenar el trastero") with { Dias = DiasSemana.Ninguno });
 
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/habitos", HabitoValido("Tirar lo que sobra") with { Dias = DiasSemana.Ninguno, HabitoAntecesorId = trasteroId }, _ct);
 
@@ -165,9 +165,9 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     public async Task EditarParaDejarSinDias_ConSuAnterior_Da400()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
+        Guid levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
         GuardarHabitoDto dientes = HabitoValido("Dientes") with { HabitoAntecesorId = levantarseId };
-        int dientesId = await cliente.CrearHabitoAsync(dientes);
+        Guid dientesId = await cliente.CrearHabitoAsync(dientes);
 
         HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{dientesId}", dientes with { Dias = DiasSemana.Ninguno }, _ct);
 
@@ -183,9 +183,9 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     public async Task EliminarElPrimero_Da204_YArchivaLaCadena()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
-        int dientesId = await cliente.CrearHabitoAsync(HabitoValido("Dientes") with { HabitoAntecesorId = levantarseId });
-        int afeitarseId = await cliente.CrearHabitoAsync(HabitoValido("Afeitarse") with { HabitoAntecesorId = dientesId });
+        Guid levantarseId = await cliente.CrearHabitoAsync(HabitoValido("Levantarse"));
+        Guid dientesId = await cliente.CrearHabitoAsync(HabitoValido("Dientes") with { HabitoAntecesorId = levantarseId });
+        Guid afeitarseId = await cliente.CrearHabitoAsync(HabitoValido("Afeitarse") with { HabitoAntecesorId = dientesId });
 
         HttpResponseMessage respuesta = await cliente.DeleteAsync($"/api/habitos/{levantarseId}", _ct);
         HttpResponseMessage[] pedidos =
@@ -208,9 +208,9 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
         GuardarHabitoDto despertar = HabitoValido("Despertar") with { Dias = DiasSemana.Lunes | DiasSemana.Martes | DiasSemana.Miercoles | DiasSemana.Jueves | DiasSemana.Viernes };
-        int despertarId = await cliente.CrearHabitoAsync(despertar);
-        int estirarId = await cliente.CrearHabitoAsync(HabitoValido("Estirar") with { Dias = DiasSemana.Lunes | DiasSemana.Miercoles, HabitoAntecesorId = despertarId });
-        int meditarId = await cliente.CrearHabitoAsync(HabitoValido("Meditar") with { Dias = DiasSemana.Miercoles, HabitoAntecesorId = estirarId });
+        Guid despertarId = await cliente.CrearHabitoAsync(despertar);
+        Guid estirarId = await cliente.CrearHabitoAsync(HabitoValido("Estirar") with { Dias = DiasSemana.Lunes | DiasSemana.Miercoles, HabitoAntecesorId = despertarId });
+        Guid meditarId = await cliente.CrearHabitoAsync(HabitoValido("Meditar") with { Dias = DiasSemana.Miercoles, HabitoAntecesorId = estirarId });
 
         // 1. Despertar pasa a L, X, J y V: el martes no lo tenía ninguno de los dos, así que no cambian.
         await EditarAsync(cliente, despertarId, despertar with { Dias = DiasSemana.Lunes | DiasSemana.Miercoles | DiasSemana.Jueves | DiasSemana.Viernes });
@@ -234,7 +234,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     /// <summary>
     /// Edita un hábito y comprueba que la API responde 204.
     /// </summary>
-    private async Task EditarAsync(HttpClient cliente, int id, GuardarHabitoDto datos)
+    private async Task EditarAsync(HttpClient cliente, Guid id, GuardarHabitoDto datos)
     {
         HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{id}", datos, _ct);
 
@@ -244,7 +244,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     /// <summary>
     /// Pide un hábito y devuelve sus días.
     /// </summary>
-    private async Task<DiasSemana> DiasDeAsync(HttpClient cliente, int id)
+    private async Task<DiasSemana> DiasDeAsync(HttpClient cliente, Guid id)
     {
         HabitoDto? habito = await cliente.GetFromJsonAsync<HabitoDto>($"/api/habitos/{id}", _ct);
 

@@ -8,7 +8,7 @@ public class PasoMinimo
     /// <summary>
     /// Id del paso mínimo.
     /// </summary>
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     /// <summary>
     /// Id que hace referencia al usuario que va asociado un paso mínimo.

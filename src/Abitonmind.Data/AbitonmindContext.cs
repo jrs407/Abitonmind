@@ -73,8 +73,8 @@ public class AbitonmindContext : IdentityDbContext<Usuario>
             // Relación entre Habito y RegistroHabito.
             registro.HasOne<Habito>().WithMany().HasForeignKey(r => r.HabitoId).OnDelete(DeleteBehavior.Cascade);
 
-            // Indice para facilitar y optimizar consultas.
-            registro.HasIndex(r => new { r.Fecha, r.HabitoId }).IsUnique();
+            // Clave primaria entre la fecha y el habito.
+            registro.HasKey(r => new { r.HabitoId, r.Fecha });
 
         });
 
@@ -110,8 +110,8 @@ public class AbitonmindContext : IdentityDbContext<Usuario>
             // Relación entre Usuario y DiaCerrado.
             diaCerrado.HasOne<Usuario>().WithMany().HasForeignKey(dc => dc.UsuarioId).OnDelete(DeleteBehavior.Cascade);
 
-            // Indice para facilitar y optimizar consultas.
-            diaCerrado.HasIndex(dc => new {dc.UsuarioId, dc.Fecha}).IsUnique();
+            // Clave entre un usuario y una fecha.
+            diaCerrado.HasKey(dc => new { dc.UsuarioId, dc.Fecha });
         });
 
         // Define caracteristicas de Frase y algunas frases por defecto al ejecutar la aplicación.

@@ -53,7 +53,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     public async Task SumarTresYRestarUna_RespondenUnoDosTresYDos()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int id = await CrearAsync(cliente, Meditar());
+        Guid id = await CrearAsync(cliente, Meditar());
 
         int[] repeticiones =
         [
@@ -73,7 +73,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     public async Task Restar_ConCero_Da200_YSigueEnCero()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int id = await CrearAsync(cliente, Meditar());
+        Guid id = await CrearAsync(cliente, Meditar());
 
         HttpResponseMessage respuesta = await cliente.PostAsync($"/api/pasosminimos/{id}/restar", null, _ct);
         PasoMinimoDto? paso = await respuesta.Content.ReadFromJsonAsync<PasoMinimoDto>(_ct);
@@ -90,7 +90,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
         GuardarPasoMinimoDto meditar = Meditar();
-        int id = await CrearAsync(cliente, meditar);
+        Guid id = await CrearAsync(cliente, meditar);
         await RepeticionesTrasAsync(cliente, id, "sumar");
         await RepeticionesTrasAsync(cliente, id, "sumar");
 
@@ -133,7 +133,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     {
         HttpClient ana = await api.ClienteNuevoAsync();
         HttpClient luis = await api.ClienteNuevoAsync();
-        int id = await CrearAsync(ana, Meditar());
+        Guid id = await CrearAsync(ana, Meditar());
 
         HttpResponseMessage[] respuestas =
         [
@@ -151,7 +151,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     public async Task Eliminar_Da204_YYaNoSeVe()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
-        int id = await CrearAsync(cliente, Meditar());
+        Guid id = await CrearAsync(cliente, Meditar());
 
         HttpResponseMessage respuesta = await cliente.DeleteAsync($"/api/pasosminimos/{id}", _ct);
         HttpResponseMessage[] despues =
@@ -177,7 +177,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     /// <summary>
     /// Crea un paso y devuelve su id.
     /// </summary>
-    private async Task<int> CrearAsync(HttpClient cliente, GuardarPasoMinimoDto datos)
+    private async Task<Guid> CrearAsync(HttpClient cliente, GuardarPasoMinimoDto datos)
     {
         HttpResponseMessage respuesta = await cliente.PostAsJsonAsync("/api/pasosminimos", datos, _ct);
         respuesta.EnsureSuccessStatusCode();
@@ -190,7 +190,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
     /// <summary>
     /// Pulsa + ("sumar") o − ("restar") y devuelve las repeticiones de la respuesta.
     /// </summary>
-    private async Task<int> RepeticionesTrasAsync(HttpClient cliente, int id, string accion)
+    private async Task<int> RepeticionesTrasAsync(HttpClient cliente, Guid id, string accion)
     {
         HttpResponseMessage respuesta = await cliente.PostAsync($"/api/pasosminimos/{id}/{accion}", null, _ct);
         respuesta.EnsureSuccessStatusCode();

@@ -12,9 +12,9 @@ public static class Cadena
     /// <param name="habitoAntecesorId"></param>
     /// <param name="cadena"></param>
     /// <returns></returns>
-    public static bool ProvocaCiclo(int habitoId, int habitoAntecesorId, IReadOnlyDictionary<int, int?> cadena)
+    public static bool ProvocaCiclo(Guid habitoId, Guid habitoAntecesorId, IReadOnlyDictionary<Guid, Guid?> cadena)
     {
-        int? actual = habitoAntecesorId;
+        Guid? actual = habitoAntecesorId;
         int pasos = 0;
 
         while (actual is not null)
@@ -41,20 +41,20 @@ public static class Cadena
     /// <param name="habitoId"></param>
     /// <param name="antecesores"></param>
     /// <returns></returns>
-    public static List<int> HabitosPosteriores(int habitoId, IReadOnlyDictionary<int, int?> antecesores)
+    public static List<Guid> HabitosPosteriores(Guid habitoId, IReadOnlyDictionary<Guid, Guid?> antecesores)
     {
-        var cola = new Queue<int>();
-        List<int> result = new List<int>();
+        var cola = new Queue<Guid>();
+        List<Guid> result = new List<Guid>();
 
         cola.Enqueue(habitoId);
 
-        ILookup<int?, int> posterioresDe = antecesores.ToLookup(a => a.Value, a => a.Key);
+        ILookup<Guid?, Guid> posterioresDe = antecesores.ToLookup(a => a.Value, a => a.Key);
 
         while(cola.Count > 0)
         {
-            int actual = cola.Dequeue();
+            Guid actual = cola.Dequeue();
 
-            foreach (int idPosterior in posterioresDe[actual])
+            foreach (Guid idPosterior in posterioresDe[actual])
             {
                 cola.Enqueue(idPosterior);
                 result.Add(idPosterior);

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Abitonmind.Data.Migrations
 {
     [DbContext(typeof(AbitonmindContext))]
-    [Migration("20261127165803_Inicial")]
+    [Migration("20261130100042_Inicial")]
     partial class Inicial
     {
         /// <inheritdoc />
@@ -27,11 +27,8 @@ namespace Abitonmind.Data.Migrations
 
             modelBuilder.Entity("Abitonmind.Core.DiaCerrado", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("text");
 
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date");
@@ -39,14 +36,7 @@ namespace Abitonmind.Data.Migrations
                     b.Property<bool>("SeCumplio")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("UsuarioId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UsuarioId", "Fecha")
-                        .IsUnique();
+                    b.HasKey("UsuarioId", "Fecha");
 
                     b.ToTable("DiasCerrados");
                 });
@@ -133,11 +123,9 @@ namespace Abitonmind.Data.Migrations
 
             modelBuilder.Entity("Abitonmind.Core.Habito", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid");
 
                     b.Property<int?>("ColorHabito")
                         .HasColumnType("integer");
@@ -152,8 +140,8 @@ namespace Abitonmind.Data.Migrations
                     b.Property<DateOnly?>("FechaArchivado")
                         .HasColumnType("date");
 
-                    b.Property<int?>("HabitoAntecesorId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("HabitoAntecesorId")
+                        .HasColumnType("uuid");
 
                     b.Property<TimeOnly?>("Hora")
                         .HasColumnType("time without time zone");
@@ -188,11 +176,9 @@ namespace Abitonmind.Data.Migrations
 
             modelBuilder.Entity("Abitonmind.Core.PasoMinimo", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid");
 
                     b.Property<int?>("ColorPasoMinimo")
                         .HasColumnType("integer");
@@ -229,24 +215,13 @@ namespace Abitonmind.Data.Migrations
 
             modelBuilder.Entity("Abitonmind.Core.RegistroHabito", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<Guid>("HabitoId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date");
 
-                    b.Property<int>("HabitoId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("HabitoId");
-
-                    b.HasIndex("Fecha", "HabitoId")
-                        .IsUnique();
+                    b.HasKey("HabitoId", "Fecha");
 
                     b.ToTable("RegistroHabitos");
                 });
