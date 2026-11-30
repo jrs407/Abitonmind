@@ -46,14 +46,14 @@ public static class TiposDeError
     public const string SinDiasEnCadena = "urn:abitonmind:sin-dias-en-cadena";
 
     /// <summary>
-    /// Constante que sirve para identificar el error solo hoy, para asegurar que un habito solo se pueda marcar o desmarcar en el dia de hoy del usuario, y no en dias pasados o futuros.
+    /// Constante que sirve para identificar el error dia futuro, para asegurar que un habito no se pueda marcar ni desmarcar en un dia que aun no ha llegado en la zona del usuario.
     /// </summary>
-    public const string SoloHoy = "urn:abitonmind:solo-hoy";
+    public const string DiaFuturo = "urn:abitonmind:dia-futuro";
 
     /// <summary>
-    /// Constante que sirve para identificar el error no toca hoy, para asegurar que no se marque como hecho un habito cuyos dias no incluyen el dia de hoy.
+    /// Constante que sirve para identificar el error no toca ese dia, para asegurar que no se marque como hecho un habito cuyos dias no incluyen el dia que se marca.
     /// </summary>
-    public const string NoTocaHoy = "urn:abitonmind:no-toca-hoy";
+    public const string NoTocaEseDia = "urn:abitonmind:no-toca-ese-dia";
 
     /// <summary>
     /// Constante que sirve para identificar el error id ocupado, para asegurar que no pueda haber 2 elementos con el mismo id.

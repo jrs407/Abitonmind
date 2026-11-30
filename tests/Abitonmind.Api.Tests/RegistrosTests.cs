@@ -42,20 +42,31 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
     }
 
     /// <summary>
-    /// Solo se marca hoy: el jueves, marcar el miércoles (ayer) o el viernes (mañana) da 400.
+    /// Un día pasado se puede marcar: el jueves, marcar el miércoles (ayer) da 204.
     /// </summary>
-    [Theory]
-    [InlineData("2026-11-25")]
-    [InlineData("2026-11-27")]
-    public async Task Marcar_OtroDia_Da400(string fecha)
+    [Fact]
+    public async Task Marcar_Ayer_Da204()
     {
         var (cliente, id) = await UsuarioConHabitoAsync(JuevesAMediodia, Madrid, DiasSemana.Todos);
 
-        HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, fecha), null, _ct);
+        HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, "2026-11-25"), null, _ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+    }
+
+    /// <summary>
+    /// Un día futuro no se puede marcar: el jueves, marcar el viernes (mañana) da 400.
+    /// </summary>
+    [Fact]
+    public async Task Marcar_Manana_Da400()
+    {
+        var (cliente, id) = await UsuarioConHabitoAsync(JuevesAMediodia, Madrid, DiasSemana.Todos);
+
+        HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, "2026-11-27"), null, _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
-        Assert.Equal(TiposDeError.SoloHoy, problema?.Type);
+        Assert.Equal(TiposDeError.DiaFuturo, problema?.Type);
     }
 
     /// <summary>
@@ -70,7 +81,7 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
-        Assert.Equal(TiposDeError.NoTocaHoy, problema?.Type);
+        Assert.Equal(TiposDeError.NoTocaEseDia, problema?.Type);
     }
 
     /// <summary>
@@ -85,7 +96,22 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
-        Assert.Equal(TiposDeError.NoTocaHoy, problema?.Type);
+        Assert.Equal(TiposDeError.NoTocaEseDia, problema?.Type);
+    }
+
+    /// <summary>
+    /// Se mira si toca el día que se marca, no hoy: el jueves, un hábito de todos los días menos el miércoles no se puede marcar el miércoles.
+    /// </summary>
+    [Fact]
+    public async Task Marcar_AyerUnoQueAyerNoTocaba_Da400()
+    {
+        var (cliente, id) = await UsuarioConHabitoAsync(JuevesAMediodia, Madrid, DiasSemana.Todos & ~DiasSemana.Miercoles);
+
+        HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, "2026-11-25"), null, _ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.NoTocaEseDia, problema?.Type);
     }
 
     /// <summary>
@@ -102,18 +128,31 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
     }
 
     /// <summary>
-    /// Un minuto después ya es lunes en Kiritimati, aunque en UTC siga siendo domingo: el domingo ya no se marca.
+    /// Un minuto después ya es lunes en Kiritimati, aunque en UTC siga siendo domingo: allí el domingo ya es ayer, y se marca.
     /// </summary>
     [Fact]
-    public async Task Marcar_DomingoCuandoEnSuZonaYaEsLunes_Da400()
+    public async Task Marcar_DomingoCuandoEnSuZonaYaEsLunes_Da204()
     {
         var (cliente, id) = await UsuarioConHabitoAsync(PrimerMinutoDelLunesEnKiritimati, Kiritimati, DiasSemana.Domingo);
 
         HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, "2026-11-29"), null, _ct);
 
+        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+    }
+
+    /// <summary>
+    /// A las 23:59 del domingo en Kiritimati, allí el lunes aún no ha llegado: marcar el lunes da 400.
+    /// </summary>
+    [Fact]
+    public async Task Marcar_LunesCuandoEnSuZonaAunEsDomingo_Da400()
+    {
+        var (cliente, id) = await UsuarioConHabitoAsync(UltimoMinutoDelDomingoEnKiritimati, Kiritimati, DiasSemana.Todos);
+
+        HttpResponseMessage respuesta = await cliente.PutAsync(RutaDelRegistro(id, "2026-11-30"), null, _ct);
+
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
-        Assert.Equal(TiposDeError.SoloHoy, problema?.Type);
+        Assert.Equal(TiposDeError.DiaFuturo, problema?.Type);
     }
 
     /// <summary>
@@ -128,7 +167,7 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
-        Assert.Equal(TiposDeError.NoTocaHoy, problema?.Type);
+        Assert.Equal(TiposDeError.NoTocaEseDia, problema?.Type);
     }
 
     /// <summary>
@@ -149,18 +188,33 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
     }
 
     /// <summary>
-    /// Solo se desmarca hoy: el jueves, desmarcar el miércoles (ayer) da 400.
+    /// Un día pasado se puede desmarcar: el jueves, desmarcar el miércoles (ayer), que estaba marcado, da 204.
     /// </summary>
     [Fact]
-    public async Task Desmarcar_Ayer_Da400()
+    public async Task Desmarcar_Ayer_Da204()
+    {
+        var (cliente, id) = await UsuarioConHabitoAsync(JuevesAMediodia, Madrid, DiasSemana.Todos);
+        string ruta = RutaDelRegistro(id, "2026-11-25");
+        (await cliente.PutAsync(ruta, null, _ct)).EnsureSuccessStatusCode();
+
+        HttpResponseMessage respuesta = await cliente.DeleteAsync(ruta, _ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+    }
+
+    /// <summary>
+    /// Un día futuro no se puede desmarcar: el jueves, desmarcar el viernes (mañana) da 400.
+    /// </summary>
+    [Fact]
+    public async Task Desmarcar_Manana_Da400()
     {
         var (cliente, id) = await UsuarioConHabitoAsync(JuevesAMediodia, Madrid, DiasSemana.Todos);
 
-        HttpResponseMessage respuesta = await cliente.DeleteAsync(RutaDelRegistro(id, "2026-11-25"), _ct);
+        HttpResponseMessage respuesta = await cliente.DeleteAsync(RutaDelRegistro(id, "2026-11-27"), _ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
-        Assert.Equal(TiposDeError.SoloHoy, problema?.Type);
+        Assert.Equal(TiposDeError.DiaFuturo, problema?.Type);
     }
 
     /// <summary>

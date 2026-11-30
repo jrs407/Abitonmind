@@ -300,14 +300,14 @@ public static class HabitosEndpoints
 
         DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
 
-        if (fecha != hoy)
+        if (fecha > hoy)
         {
-            return Problemas.Regla(TiposDeError.SoloHoy, "Solo se puede marcar el día de hoy.");
+            return Problemas.Regla(TiposDeError.DiaFuturo, "No se puede marcar un día futuro.");
         }
 
-        if (!habito.TocaEl(hoy))
+        if (!habito.TocaEl(fecha))
         {
-            return Problemas.Regla(TiposDeError.NoTocaHoy, "Este habito no toca hoy.");
+            return Problemas.Regla(TiposDeError.NoTocaEseDia, "Este hábito no toca ese día.");
         }
 
         bool yaMarcado = await db.RegistroHabitos.AnyAsync(rh => rh.HabitoId == id && rh.Fecha == fecha);
@@ -342,9 +342,9 @@ public static class HabitosEndpoints
 
         DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
 
-        if (fecha != hoy)
+        if (fecha > hoy)
         {
-            return Problemas.Regla(TiposDeError.SoloHoy, "Solo se puede marcar el día de hoy.");
+            return Problemas.Regla(TiposDeError.DiaFuturo, "No se puede desmarcar un día futuro.");
         }
 
         var registroHabito = await db.RegistroHabitos.FirstOrDefaultAsync(rh => rh.HabitoId == id && rh.Fecha == fecha);
