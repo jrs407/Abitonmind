@@ -188,6 +188,24 @@ public class RegistrosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
     }
 
     /// <summary>
+    /// El jueves, marcar, desmarcar y volver a marcar el jueves da 204 las tres veces: la marca desmarcada se vuelve a marcar, no se crea otra.
+    /// </summary>
+    [Fact]
+    public async Task MarcarDesmarcarYVolverAMarcar_Da204LasTresVeces()
+    {
+        var (cliente, id) = await UsuarioConHabitoAsync(JuevesAMediodia, Madrid, DiasSemana.Todos);
+        string ruta = RutaDelRegistro(id, "2026-11-26");
+
+        HttpResponseMessage marcar = await cliente.PutAsync(ruta, null, _ct);
+        HttpResponseMessage desmarcar = await cliente.DeleteAsync(ruta, _ct);
+        HttpResponseMessage volverAMarcar = await cliente.PutAsync(ruta, null, _ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, marcar.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, desmarcar.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, volverAMarcar.StatusCode);
+    }
+
+    /// <summary>
     /// Un día pasado se puede desmarcar: el jueves, desmarcar el miércoles (ayer), que estaba marcado, da 204.
     /// </summary>
     [Fact]

@@ -321,14 +321,28 @@ public static class HabitosEndpoints
             return Problemas.Regla(TiposDeError.NoTocaEseDia, "Este hábito no toca ese día.");
         }
 
-        bool yaMarcado = await db.RegistroHabitos.AnyAsync(rh => rh.HabitoId == id && rh.Fecha == fecha);
+        RegistroHabito? registro = await db.RegistroHabitos.FindAsync(habito.Id, fecha);
 
-        if (!yaMarcado)
+        if (registro is null)
         {
-            db.RegistroHabitos.Add(new RegistroHabito { HabitoId = id, Fecha = fecha, Version = version });
-            await db.SaveChangesAsync();
-            await transaccion.CommitAsync();
+            db.RegistroHabitos.Add(new RegistroHabito { HabitoId = habito.Id, Fecha = fecha, Version = version });
         }
+        else
+        {
+            if (registro.Desmarcado)
+            {
+                registro.Desmarcado = false;
+                registro.Version = version;
+            }
+            else
+            {
+                return TypedResults.NoContent();
+            }
+
+        }
+
+        await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
         return TypedResults.NoContent();
     }
@@ -341,10 +355,15 @@ public static class HabitosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> DesmarcarAsync(Guid id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> DesmarcarAsync(Guid id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario, Versiones versiones)
     {
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
+
         var habito = await BuscarHabitoAsync(id, usuarioId, db);
 
         if (habito is null)
@@ -359,13 +378,28 @@ public static class HabitosEndpoints
             return Problemas.Regla(TiposDeError.DiaFuturo, "No se puede desmarcar un día futuro.");
         }
 
-        var registroHabito = await db.RegistroHabitos.FirstOrDefaultAsync(rh => rh.HabitoId == id && rh.Fecha == fecha);
+        RegistroHabito? registro = await db.RegistroHabitos.FindAsync(habito.Id, fecha);
 
-        if (registroHabito is not null)
+        if (registro is null)
         {
-            db.RegistroHabitos.Remove(registroHabito);
-            await db.SaveChangesAsync();
+            return TypedResults.NoContent();
         }
+        else
+        {
+            if (!registro.Desmarcado)
+            {
+                registro.Desmarcado = true;
+                registro.Version = version;
+            }
+            else
+            {
+                return TypedResults.NoContent();
+            }
+
+        }
+
+        await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
         return TypedResults.NoContent();
     }

@@ -19,4 +19,9 @@ public class RegistroHabito
     /// Variable para mantener la versión y mejorar trazabilidad.
     /// </summary>
     public long Version { get; set; }
+
+    /// <summary>
+    /// Variable que sirve para marcar un registro como desmarcado.
+    /// </summary>
+    public bool Desmarcado { get; set; }
 }

@@ -22,7 +22,7 @@ namespace Abitonmind.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Abitonmind.Core.DiaCerrado", b =>
+            modelBuilder.Entity("Abitonmind.Core.Entidades.DiaCerrado", b =>
                 {
                     b.Property<string>("UsuarioId")
                         .HasColumnType("text");
@@ -41,7 +41,7 @@ namespace Abitonmind.Data.Migrations
                     b.ToTable("DiasCerrados");
                 });
 
-            modelBuilder.Entity("Abitonmind.Core.Frase", b =>
+            modelBuilder.Entity("Abitonmind.Core.Entidades.Frase", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -121,7 +121,7 @@ namespace Abitonmind.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Abitonmind.Core.Habito", b =>
+            modelBuilder.Entity("Abitonmind.Core.Entidades.Habito", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -177,7 +177,7 @@ namespace Abitonmind.Data.Migrations
                     b.ToTable("Habitos");
                 });
 
-            modelBuilder.Entity("Abitonmind.Core.PasoMinimo", b =>
+            modelBuilder.Entity("Abitonmind.Core.Entidades.PasoMinimo", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -222,13 +222,16 @@ namespace Abitonmind.Data.Migrations
                     b.ToTable("PasosMinimos");
                 });
 
-            modelBuilder.Entity("Abitonmind.Core.RegistroHabito", b =>
+            modelBuilder.Entity("Abitonmind.Core.Entidades.RegistroHabito", b =>
                 {
                     b.Property<Guid>("HabitoId")
                         .HasColumnType("uuid");
 
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date");
+
+                    b.Property<bool>("Desmarcado")
+                        .HasColumnType("boolean");
 
                     b.Property<long>("Version")
                         .HasColumnType("bigint");
@@ -238,7 +241,7 @@ namespace Abitonmind.Data.Migrations
                     b.ToTable("RegistroHabitos");
                 });
 
-            modelBuilder.Entity("Abitonmind.Data.Usuario", b =>
+            modelBuilder.Entity("Abitonmind.Data.Entidades.Usuario", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("text");
@@ -451,41 +454,41 @@ namespace Abitonmind.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("Abitonmind.Core.DiaCerrado", b =>
+            modelBuilder.Entity("Abitonmind.Core.Entidades.DiaCerrado", b =>
                 {
-                    b.HasOne("Abitonmind.Data.Usuario", null)
+                    b.HasOne("Abitonmind.Data.Entidades.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Abitonmind.Core.Habito", b =>
+            modelBuilder.Entity("Abitonmind.Core.Entidades.Habito", b =>
                 {
-                    b.HasOne("Abitonmind.Core.Habito", null)
+                    b.HasOne("Abitonmind.Core.Entidades.Habito", null)
                         .WithMany()
                         .HasForeignKey("HabitoAntecesorId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("Abitonmind.Data.Usuario", null)
+                    b.HasOne("Abitonmind.Data.Entidades.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Abitonmind.Core.PasoMinimo", b =>
+            modelBuilder.Entity("Abitonmind.Core.Entidades.PasoMinimo", b =>
                 {
-                    b.HasOne("Abitonmind.Data.Usuario", null)
+                    b.HasOne("Abitonmind.Data.Entidades.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Abitonmind.Core.RegistroHabito", b =>
+            modelBuilder.Entity("Abitonmind.Core.Entidades.RegistroHabito", b =>
                 {
-                    b.HasOne("Abitonmind.Core.Habito", null)
+                    b.HasOne("Abitonmind.Core.Entidades.Habito", null)
                         .WithMany()
                         .HasForeignKey("HabitoId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -503,7 +506,7 @@ namespace Abitonmind.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
-                    b.HasOne("Abitonmind.Data.Usuario", null)
+                    b.HasOne("Abitonmind.Data.Entidades.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -512,7 +515,7 @@ namespace Abitonmind.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
-                    b.HasOne("Abitonmind.Data.Usuario", null)
+                    b.HasOne("Abitonmind.Data.Entidades.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -527,7 +530,7 @@ namespace Abitonmind.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Abitonmind.Data.Usuario", null)
+                    b.HasOne("Abitonmind.Data.Entidades.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -536,7 +539,7 @@ namespace Abitonmind.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
-                    b.HasOne("Abitonmind.Data.Usuario", null)
+                    b.HasOne("Abitonmind.Data.Entidades.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
