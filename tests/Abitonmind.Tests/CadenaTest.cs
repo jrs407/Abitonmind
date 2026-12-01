@@ -1,4 +1,6 @@
-using Abitonmind.Core;
+using Abitonmind.Core.Entidades;
+using Abitonmind.Core.Enumeraciones;
+using Abitonmind.Core.Reglas;
 
 namespace Abitonmind.Tests;
 

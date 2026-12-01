@@ -1,4 +1,4 @@
-namespace Abitonmind.Core;
+namespace Abitonmind.Core.Reglas;
 
 /// <summary>
 /// Clase que sirve para recapitular las distintas restricciones en un mismo lugar.

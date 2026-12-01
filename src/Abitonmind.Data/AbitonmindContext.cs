@@ -1,4 +1,6 @@
-using Abitonmind.Core;
+using Abitonmind.Core.Reglas;
+using Abitonmind.Core.Entidades;
+using Abitonmind.Data.Entidades;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 

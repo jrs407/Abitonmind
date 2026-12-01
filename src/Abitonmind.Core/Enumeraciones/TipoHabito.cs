@@ -1,4 +1,4 @@
-namespace Abitonmind.Core;
+namespace Abitonmind.Core.Enumeraciones;
 
 /// <summary>
 /// Valor utilizado para asignar si un hábito es positivo, negativo o neutral.

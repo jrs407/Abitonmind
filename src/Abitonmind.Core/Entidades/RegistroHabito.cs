@@ -1,4 +1,4 @@
-namespace Abitonmind.Core;
+namespace Abitonmind.Core.Entidades;
 
 /// <summary>
 /// Un hábito hecho en una fecha concreta
@@ -14,4 +14,9 @@ public class RegistroHabito
     /// Fecha de realización del hábito.
     /// </summary>
     public DateOnly Fecha { get; set; }
+
+    /// <summary>
+    /// Variable para mantener la versión y mejorar trazabilidad.
+    /// </summary>
+    public long Version { get; set; }
 }

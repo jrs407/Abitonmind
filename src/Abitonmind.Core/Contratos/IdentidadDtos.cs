@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Abitonmind.Core.Reglas;
 
 namespace Abitonmind.Core.Contratos;
 

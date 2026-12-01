@@ -1,4 +1,4 @@
-namespace Abitonmind.Core;
+namespace Abitonmind.Core.Reglas;
 
 /// <summary>
 /// Clase que sirve para dejar los textos que llegan de la app tal y como se guardan.

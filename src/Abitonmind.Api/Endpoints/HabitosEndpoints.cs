@@ -1,13 +1,17 @@
 using System.Security.Claims;
-using Abitonmind.Core;
+using Abitonmind.Core.Reglas;
+using Abitonmind.Core.Entidades;
 using Abitonmind.Core.Contratos;
 using Abitonmind.Data;
+using Abitonmind.Api.Servicios;
+using Abitonmind.Api.Seguridad;
+using Abitonmind.Api.Errores;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Abitonmind.Api.Filtros;
 
-namespace Abitonmind.Api;
+namespace Abitonmind.Api.Endpoints;
 
 /// <summary>
 /// Clase que lista los endpoints de habitos.

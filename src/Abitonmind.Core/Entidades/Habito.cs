@@ -1,6 +1,8 @@
 using Abitonmind.Core.Contratos;
+using Abitonmind.Core.Enumeraciones;
+using Abitonmind.Core.Reglas;
 
-namespace Abitonmind.Core;
+namespace Abitonmind.Core.Entidades;
 
 /// <summary>
 /// Clase para definir que es un hábito.
@@ -68,6 +70,11 @@ public class Habito
     public bool Recordatorio { get; set; }
 
     /// <summary>
+    /// Variable para mantener la versión y mejorar trazabilidad.
+    /// </summary>
+    public long Version { get; set; }
+
+    /// <summary>
     /// Método que devuelve un booleano si toca o no toca hoy este hábito.
     /// </summary>
     /// <param name="fecha"></param>
@@ -127,11 +134,11 @@ public class Habito
             return new ErrorDeRegla(TiposDeError.DiasFueraDelAnterior, "Un habito solo puede hacerse si comparte los dias con su antecesor");
         }
 
-        if(Dias == DiasSemana.Ninguno)
+        if (Dias == DiasSemana.Ninguno)
         {
             return new ErrorDeRegla(TiposDeError.SinDiasEnCadena, "Un habito sin días no puede ir en una cadena");
         }
-        
+
         return null;
     }
 }

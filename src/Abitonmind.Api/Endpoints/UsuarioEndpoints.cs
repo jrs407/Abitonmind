@@ -1,10 +1,11 @@
 using System.Security.Claims;
 using Abitonmind.Core.Contratos;
 using Abitonmind.Data;
+using Abitonmind.Api.Seguridad;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
-namespace Abitonmind.Api;
+namespace Abitonmind.Api.Endpoints;
 
 /// <summary>
 /// Clase que lista los endpoints relacionados con los usuarios.

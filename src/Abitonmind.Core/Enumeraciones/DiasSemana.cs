@@ -1,4 +1,4 @@
-namespace Abitonmind.Core;
+namespace Abitonmind.Core.Enumeraciones;
 
 /// <summary>
 /// Valor utilizado para asignar un día, o varios días de la semana a un habito concreto.

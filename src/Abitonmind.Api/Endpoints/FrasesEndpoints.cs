@@ -1,11 +1,12 @@
-using Abitonmind.Core;
+using Abitonmind.Core.Entidades;
 using Abitonmind.Core.Contratos;
 using Abitonmind.Data;
+using Abitonmind.Api.Seguridad;
+using Abitonmind.Api.Errores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http.HttpResults;
-using System.Security.Claims;
 
-namespace Abitonmind.Api;
+namespace Abitonmind.Api.Endpoints;
 
 /// <summary>
 /// Clase que lista los endpoints relacionados con las frases.

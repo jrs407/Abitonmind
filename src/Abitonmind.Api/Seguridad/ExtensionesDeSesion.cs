@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace Abitonmind.Api;
+namespace Abitonmind.Api.Seguridad;
 
 /// <summary>
 /// Clase estática que sirve para centralizar métodos de la api.

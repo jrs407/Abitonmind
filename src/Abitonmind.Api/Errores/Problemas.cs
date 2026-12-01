@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace Abitonmind.Api;
+namespace Abitonmind.Api.Errores;
 
 /// <summary>
 /// Clase que sirve para centralizar los metodos relacionados con errores

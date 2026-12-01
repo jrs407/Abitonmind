@@ -1,7 +1,7 @@
-using Abitonmind.Core;
+using Abitonmind.Core.Enumeraciones;
 using Microsoft.AspNetCore.Identity;
 
-namespace Abitonmind.Data;
+namespace Abitonmind.Data.Entidades;
 
 /// <summary>
 /// Clase que sirve para identificar un usuario dentro de la aplicación.
@@ -27,4 +27,7 @@ public class Usuario : IdentityUser
     /// Guarda la zona horaria de un usuario, el formato es Europe/Madrid y null significa que aun no se tiene el dato, y se usa la zona horaria del servidor.
     /// </summary>
     public string? ZonaHoraria { get; set; }
+
+    // Guarda el último numero de versión que se haya guardado en algo.
+    public long UltimaVersion { get; set; }
 }

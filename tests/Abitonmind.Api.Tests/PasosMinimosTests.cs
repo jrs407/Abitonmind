@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Abitonmind.Core;
+using Abitonmind.Core.Enumeraciones;
 using Abitonmind.Core.Contratos;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

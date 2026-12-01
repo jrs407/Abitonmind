@@ -1,4 +1,7 @@
-namespace Abitonmind.Core;
+using Abitonmind.Core.Entidades;
+using Abitonmind.Core.Enumeraciones;
+
+namespace Abitonmind.Core.Reglas;
 
 /// <summary>
 /// Clase estática que sirve para hacer comprobaciones sobre cadenas de hábitos.

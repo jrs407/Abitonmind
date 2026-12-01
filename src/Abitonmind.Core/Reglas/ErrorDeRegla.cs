@@ -1,4 +1,4 @@
-namespace Abitonmind.Core;
+namespace Abitonmind.Core.Reglas;
 
 /// <summary>
 /// Clase que sirve para organizar los errores en la aplicación.

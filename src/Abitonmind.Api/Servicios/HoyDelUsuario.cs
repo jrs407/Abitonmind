@@ -1,7 +1,7 @@
 using Abitonmind.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace Abitonmind.Api;
+namespace Abitonmind.Api.Servicios;
 
 /// <summary>
 /// Clase que calcula el día de hoy de un usuario con su zona horaría

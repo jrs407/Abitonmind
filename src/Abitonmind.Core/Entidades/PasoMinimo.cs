@@ -1,4 +1,6 @@
-namespace Abitonmind.Core;
+using Abitonmind.Core.Enumeraciones;
+
+namespace Abitonmind.Core.Entidades;
 
 /// <summary>
 /// Clase para definir que es un paso minimo, (Un habito autoconclusivo y autoreferencial que se repite muchas veces)
@@ -44,4 +46,14 @@ public class PasoMinimo
     /// Fecha en la que se archivó un paso mínimo y no está activo. Un null, significa que sigue activo.
     /// </summary>
     public DateOnly? FechaArchivado { get; set; }
+
+    /// <summary>
+    /// Variable para mantener la versión y mejorar trazabilidad.
+    /// </summary>
+    public long Version { get; set; }
+
+    /// <summary>
+    /// Variable para saber que version tiene las repeticiones.
+    /// </summary>
+    public long VersionRepeticion { get; set; }
 }

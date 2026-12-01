@@ -1,4 +1,4 @@
-namespace Abitonmind.Api;
+namespace Abitonmind.Api.Seguridad;
 
 /// <summary>
 /// Clase que sirve para definir politicas dentro de la api.

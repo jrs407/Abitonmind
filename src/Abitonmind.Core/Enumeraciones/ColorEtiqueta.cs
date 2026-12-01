@@ -1,4 +1,4 @@
-namespace Abitonmind.Core;
+namespace Abitonmind.Core.Enumeraciones;
 
 /// <summary>
 /// Sirve para discernir el color de un hábito o de un paso mínimo. No se define el tono por si en el futuro se decide implantar temas.

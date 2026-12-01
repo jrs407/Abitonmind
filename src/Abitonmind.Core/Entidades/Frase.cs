@@ -1,4 +1,4 @@
-namespace Abitonmind.Core;
+namespace Abitonmind.Core.Entidades;
 
 /// <summary>
 /// Clase que sirve para guardar frases motivacionales.

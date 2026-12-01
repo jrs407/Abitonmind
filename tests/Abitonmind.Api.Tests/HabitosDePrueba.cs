@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using Abitonmind.Core;
+using Abitonmind.Core.Enumeraciones;
 using Abitonmind.Core.Contratos;
 
 namespace Abitonmind.Api.Tests;

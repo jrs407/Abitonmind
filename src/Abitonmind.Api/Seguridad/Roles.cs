@@ -1,4 +1,4 @@
-namespace Abitonmind.Api;
+namespace Abitonmind.Api.Seguridad;
 
 /// <summary>
 /// Clase para guardar roles dentro de la aplicación

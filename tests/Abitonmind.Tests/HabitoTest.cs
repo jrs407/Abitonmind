@@ -1,4 +1,5 @@
-﻿using Abitonmind.Core;
+﻿using Abitonmind.Core.Entidades;
+using Abitonmind.Core.Enumeraciones;
 using Abitonmind.Core.Contratos;
 
 namespace Abitonmind.Tests;

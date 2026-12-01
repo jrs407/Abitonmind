@@ -33,6 +33,9 @@ namespace Abitonmind.Data.Migrations
                     b.Property<bool>("SeCumplio")
                         .HasColumnType("boolean");
 
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
                     b.HasKey("UsuarioId", "Fecha");
 
                     b.ToTable("DiasCerrados");
@@ -162,6 +165,9 @@ namespace Abitonmind.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
                     b.HasIndex("HabitoAntecesorId");
@@ -203,6 +209,12 @@ namespace Abitonmind.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("VersionRepeticion")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
                     b.HasIndex("UsuarioId");
@@ -217,6 +229,9 @@ namespace Abitonmind.Data.Migrations
 
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
 
                     b.HasKey("HabitoId", "Fecha");
 
@@ -280,6 +295,9 @@ namespace Abitonmind.Data.Migrations
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
+
+                    b.Property<long>("UltimaVersion")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
