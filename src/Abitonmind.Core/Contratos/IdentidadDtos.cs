@@ -4,10 +4,10 @@ using Abitonmind.Core.Reglas;
 namespace Abitonmind.Core.Contratos;
 
 /// <summary>
-/// Sirve tanto para editar la identidad de un usuario como para leerlo.
+/// Es lo que envia la app para editar la identidad.
 /// </summary>
 /// <param name="Identidad"></param>
-public record IdentidadDto([MaxLength(Limites.Identidad, ErrorMessage = "La identidad es demasiado larga")]
+public record GuardarIdentidadDto([MaxLength(Limites.Identidad, ErrorMessage = "La identidad es demasiado larga")]
                             string? Identidad)
 {
     /// <summary>
@@ -15,3 +15,9 @@ public record IdentidadDto([MaxLength(Limites.Identidad, ErrorMessage = "La iden
     /// </summary>
     public string? Identidad { get; init; } = Textos.Limpio(Identidad);
 }
+
+/// <summary>
+/// Sirve para leer una identidad.
+/// </summary>
+/// <param name="Identidad"></param>
+public record IdentidadDto(string? Identidad, long Version);

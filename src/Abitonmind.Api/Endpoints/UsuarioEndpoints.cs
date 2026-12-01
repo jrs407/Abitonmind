@@ -4,6 +4,10 @@ using Abitonmind.Data;
 using Abitonmind.Api.Seguridad;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
+using Abitonmind.Api.Errores;
+using Abitonmind.Api.Servicios;
+using Abitonmind.Data.Entidades;
 
 namespace Abitonmind.Api.Endpoints;
 
@@ -59,7 +63,7 @@ public static class UsuarioEndpoints
 
         IdentidadDto? identidad = await db.Users
             .Where(u => u.Id == usuarioId)
-            .Select(u => new IdentidadDto(u.Identidad))
+            .Select(u => new IdentidadDto(u.Identidad, u.VersionIdentidad))
             .FirstOrDefaultAsync();
 
         if (identidad is null)
@@ -71,15 +75,25 @@ public static class UsuarioEndpoints
     }
 
     /// <summary>
-    /// Método que edita la identidad del usuario.
+    ///  Método que edita la identidad del usuario.
     /// </summary>
     /// <param name="datos"></param>
     /// <param name="usuario"></param>
     /// <param name="db"></param>
+    /// <param name="versiones"></param>
+    /// <param name="siVersion"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound>> EditarIdentidadAsync(IdentidadDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Ok<IdentidadDto>, NotFound, ProblemHttpResult>> EditarIdentidadAsync(GuardarIdentidadDto datos, ClaimsPrincipal usuario, AbitonmindContext db, Versiones versiones, [FromHeader(Name = "If-Match")] string? siVersion)
     {
+        if (siVersion is null)
+        {
+            return Problemas.FaltaPrecondicion(TiposDeError.FaltaVersion, "Falta la cabecera If-Match con la versión.");
+        }
+
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
 
         var cuenta = await db.Users.FirstOrDefaultAsync(u => u.Id == usuarioId);
 
@@ -88,10 +102,17 @@ public static class UsuarioEndpoints
             return TypedResults.NotFound();
         }
 
-        cuenta.Identidad = datos.Identidad;
-        await db.SaveChangesAsync();
+        if (siVersion != Versiones.Etiqueta(cuenta.VersionIdentidad))
+        {
+            return Problemas.Precondicion(TiposDeError.VersionDistinta, "La identidad ya se cambió en otro sitio: el cambio no se guardó.");
+        }
 
-        return TypedResults.NoContent();
+        cuenta.Identidad = datos.Identidad;
+        cuenta.VersionIdentidad = version;
+        await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
+
+        return TypedResults.Ok(new IdentidadDto(cuenta.Identidad, cuenta.VersionIdentidad));
     }
 
     /// <summary>

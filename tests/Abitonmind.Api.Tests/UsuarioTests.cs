@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Abitonmind.Core.Enumeraciones;
 using Abitonmind.Core.Contratos;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Abitonmind.Api.Tests;
 
@@ -14,15 +15,15 @@ public class UsuarioTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
     /// Una identidad de 255 caracteres justos se guarda, y al pedirla sale igual.
     /// </summary>
     [Fact]
-    public async Task Identidad_De255_Da204_YSaleIgual()
+    public async Task Identidad_De255_Da200_YSaleIgual()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
         string texto = new('a', 255);
 
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync("/api/identidad", new IdentidadDto(texto), _ct);
+        HttpResponseMessage respuesta = await EditarIdentidadAsync(cliente, new GuardarIdentidadDto(texto));
         IdentidadDto? vista = await cliente.GetFromJsonAsync<IdentidadDto>("/api/identidad", _ct);
 
-        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Equal(texto, vista!.Identidad);
     }
 
@@ -34,7 +35,7 @@ public class UsuarioTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
 
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync("/api/identidad", new IdentidadDto(new string('a', 256)), _ct);
+        HttpResponseMessage respuesta = await EditarIdentidadAsync(cliente, new GuardarIdentidadDto(new string('a', 256)));
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         HttpValidationProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(_ct);
@@ -43,35 +44,35 @@ public class UsuarioTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
 
     /// <summary>
     /// Los espacios del principio y del final no se guardan, y el máximo se cuenta sin ellos: una identidad
-    /// de 255 con espacios alrededor da 204.
+    /// de 255 con espacios alrededor da 200.
     /// </summary>
     [Fact]
-    public async Task Identidad_De255ConEspaciosEnLosExtremos_Da204_YSeGuardaSinEllos()
+    public async Task Identidad_De255ConEspaciosEnLosExtremos_Da200_YSeGuardaSinEllos()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
         string texto = new('a', 255);
 
         // Con "with", la identidad llega a la API tal cual, con sus espacios.
-        IdentidadDto datos = new IdentidadDto(null) with { Identidad = $"  {texto}  " };
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync("/api/identidad", datos, _ct);
+        GuardarIdentidadDto datos = new GuardarIdentidadDto(null) with { Identidad = $"  {texto}  " };
+        HttpResponseMessage respuesta = await EditarIdentidadAsync(cliente, datos);
         IdentidadDto? vista = await cliente.GetFromJsonAsync<IdentidadDto>("/api/identidad", _ct);
 
-        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Equal(texto, vista!.Identidad);
     }
 
     /// <summary>
-    /// Una identidad solo con espacios da 204, y se guarda como vacía (null).
+    /// Una identidad solo con espacios da 200, y se guarda como vacía (null).
     /// </summary>
     [Fact]
-    public async Task Identidad_SoloEspacios_Da204_YQuedaNull()
+    public async Task Identidad_SoloEspacios_Da200_YQuedaNull()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
 
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync("/api/identidad", new IdentidadDto("   "), _ct);
+        HttpResponseMessage respuesta = await EditarIdentidadAsync(cliente, new GuardarIdentidadDto("   "));
         IdentidadDto? vista = await cliente.GetFromJsonAsync<IdentidadDto>("/api/identidad", _ct);
 
-        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Null(vista!.Identidad);
     }
 
@@ -83,11 +84,46 @@ public class UsuarioTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
     {
         HttpClient ana = await api.ClienteNuevoAsync();
         HttpClient luis = await api.ClienteNuevoAsync();
-        (await ana.PutAsJsonAsync("/api/identidad", new IdentidadDto("Soy una persona que lee cada día"), _ct)).EnsureSuccessStatusCode();
+        (await EditarIdentidadAsync(ana, new GuardarIdentidadDto("Soy una persona que lee cada día"))).EnsureSuccessStatusCode();
 
         IdentidadDto? deLuis = await luis.GetFromJsonAsync<IdentidadDto>("/api/identidad", _ct);
 
         Assert.Null(deLuis!.Identidad);
+    }
+
+    /// <summary>
+    /// Cambiar la identidad con una versión que ya no es la del servidor da 412, y no se guarda: otro móvil la
+    /// cambió antes.
+    /// </summary>
+    [Fact]
+    public async Task Identidad_ConLaVersionVieja_Da412_YNoCambia()
+    {
+        HttpClient cliente = await api.ClienteNuevoAsync();
+        IdentidadDto? antes = await cliente.GetFromJsonAsync<IdentidadDto>("/api/identidad", _ct);
+
+        (await cliente.EnviarConVersionAsync(HttpMethod.Put, "/api/identidad", new GuardarIdentidadDto("Soy lector"), antes!.Version)).EnsureSuccessStatusCode();
+        HttpResponseMessage respuesta = await cliente.EnviarConVersionAsync(HttpMethod.Put, "/api/identidad", new GuardarIdentidadDto("Soy corredor"), antes.Version);
+        IdentidadDto? vista = await cliente.GetFromJsonAsync<IdentidadDto>("/api/identidad", _ct);
+
+        Assert.Equal(HttpStatusCode.PreconditionFailed, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.VersionDistinta, problema?.Type);
+        Assert.Equal("Soy lector", vista!.Identidad);
+    }
+
+    /// <summary>
+    /// Cambiar la identidad sin la cabecera If-Match da 428.
+    /// </summary>
+    [Fact]
+    public async Task Identidad_SinIfMatch_Da428()
+    {
+        HttpClient cliente = await api.ClienteNuevoAsync();
+
+        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync("/api/identidad", new GuardarIdentidadDto("Soy lector"), _ct);
+
+        Assert.Equal(HttpStatusCode.PreconditionRequired, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.FaltaVersion, problema?.Type);
     }
 
     /// <summary>
@@ -160,5 +196,15 @@ public class UsuarioTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
         HttpResponseMessage respuesta = await cliente.GetAsync("/api/preferencias", _ct);
 
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+    }
+
+    /// <summary>
+    /// Cambia la identidad que nadie más ha tocado: pide su versión y la cambia con ella. Devuelve la respuesta.
+    /// </summary>
+    private async Task<HttpResponseMessage> EditarIdentidadAsync(HttpClient cliente, GuardarIdentidadDto datos)
+    {
+        IdentidadDto? identidad = await cliente.GetFromJsonAsync<IdentidadDto>("/api/identidad", _ct);
+
+        return await cliente.EnviarConVersionAsync(HttpMethod.Put, "/api/identidad", datos, identidad!.Version);
     }
 }

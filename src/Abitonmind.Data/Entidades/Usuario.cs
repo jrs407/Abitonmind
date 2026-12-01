@@ -28,6 +28,13 @@ public class Usuario : IdentityUser
     /// </summary>
     public string? ZonaHoraria { get; set; }
 
-    // Guarda el último numero de versión que se haya guardado en algo.
+    /// <summary>
+    /// Guarda el último numero de versión que se haya guardado en algo.
+    /// </summary>
     public long UltimaVersion { get; set; }
+
+    /// <summary>
+    /// Guarda la versión que tiene la identidad
+    /// </summary>
+    public long VersionIdentidad { get; set; }
 }

@@ -306,6 +306,9 @@ namespace Abitonmind.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<long>("VersionIdentidad")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("ZonaHoraria")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
