@@ -21,7 +21,7 @@ public static class PasosMinimosEndpoints
     /// <summary>
     /// Expresión para transformar un listado en dto, para simplificar consultas
     /// </summary>
-    private static readonly Expression<Func<PasoMinimo, PasoMinimoDto>> ComoDto = pm => new PasoMinimoDto(pm.Id, pm.Nombre, pm.Descripcion, pm.Preparacion, pm.Repeticion, pm.ColorPasoMinimo);
+    private static readonly Expression<Func<PasoMinimo, PasoMinimoDto>> ComoDto = pm => new PasoMinimoDto(pm.Id, pm.Nombre, pm.Descripcion, pm.Preparacion, pm.Repeticion, pm.ColorPasoMinimo, pm.Version, pm.VersionRepeticion);
 
     /// <summary>
     /// Versión compilada de ComoDto para convertir entidades ya cargadas en memoria.
@@ -127,10 +127,15 @@ public static class PasosMinimosEndpoints
     /// <param name="datos"></param>
     /// <param name="usuario"></param>
     /// <param name="db"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<Created<PasoMinimoDto>, Ok<PasoMinimoDto>, ProblemHttpResult>> CrearAsync(GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Created<PasoMinimoDto>, Ok<PasoMinimoDto>, ProblemHttpResult>> CrearAsync(GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, Versiones versiones)
     {
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
+
         PasoMinimo? existente = await db.PasosMinimos.FindAsync(datos.Id);
 
         if (existente is not null)
@@ -143,10 +148,11 @@ public static class PasosMinimosEndpoints
             return TypedResults.Ok(ComoDtoEnMemoria(existente));
         }
 
-        PasoMinimo pasoMinimo = new PasoMinimo { Id = datos.Id, UsuarioId = usuarioId, Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, ColorPasoMinimo = datos.ColorPasoMinimo };
+        PasoMinimo pasoMinimo = new PasoMinimo { Id = datos.Id, UsuarioId = usuarioId, Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, ColorPasoMinimo = datos.ColorPasoMinimo, Version = version };
 
         db.PasosMinimos.Add(pasoMinimo);
         await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
         return TypedResults.Created($"/api/pasosminimos/{pasoMinimo.Id}", ComoDtoEnMemoria(pasoMinimo));
     }
@@ -158,8 +164,9 @@ public static class PasosMinimosEndpoints
     /// <param name="datos"></param>
     /// <param name="usuario"></param>
     /// <param name="db"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, Versiones versiones)
     {
         if(datos.Id != id)
         {
@@ -167,6 +174,9 @@ public static class PasosMinimosEndpoints
         }
 
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
 
         var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
 
@@ -179,8 +189,10 @@ public static class PasosMinimosEndpoints
         pasoMinimo.Descripcion = datos.Descripcion;
         pasoMinimo.Preparacion = datos.Preparacion;
         pasoMinimo.ColorPasoMinimo = datos.ColorPasoMinimo;
+        pasoMinimo.Version = version;
 
         await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
         return TypedResults.NoContent();
     }
 
@@ -191,10 +203,15 @@ public static class PasosMinimosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound>> EliminarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound>> EliminarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario, Versiones versiones)
     {
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
+
         var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
 
         if (pasoMinimo is null)
@@ -205,8 +222,10 @@ public static class PasosMinimosEndpoints
         DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
 
         pasoMinimo.FechaArchivado = hoy;
+        pasoMinimo.Version = version;
 
         await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
         return TypedResults.NoContent();
     }
@@ -217,10 +236,15 @@ public static class PasosMinimosEndpoints
     /// <param name="id"></param>
     /// <param name="usuario"></param>
     /// <param name="db"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> SumarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> SumarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db, Versiones versiones)
     {
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
+
         var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
 
         if (pasoMinimo is null)
@@ -229,8 +253,10 @@ public static class PasosMinimosEndpoints
         }
 
         pasoMinimo.Repeticion++;
+        pasoMinimo.VersionRepeticion = version;
 
         await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
         return TypedResults.Ok(ComoDtoEnMemoria(pasoMinimo));
     }
@@ -241,10 +267,15 @@ public static class PasosMinimosEndpoints
     /// <param name="id"></param>
     /// <param name="usuario"></param>
     /// <param name="db"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> RestarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Ok<PasoMinimoDto>, NotFound>> RestarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db, Versiones versiones)
     {
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
+
         var pasoMinimo = await BuscarPasoMinimoAsync(id, usuarioId, db);
 
         if (pasoMinimo is null)
@@ -255,9 +286,11 @@ public static class PasosMinimosEndpoints
         if (pasoMinimo.Repeticion >= 1)
         {
             pasoMinimo.Repeticion--;
-        }
+            pasoMinimo.VersionRepeticion = version;
 
-        await db.SaveChangesAsync();
+            await db.SaveChangesAsync();
+            await transaccion.CommitAsync();
+        }
 
         return TypedResults.Ok(ComoDtoEnMemoria(pasoMinimo));
     }

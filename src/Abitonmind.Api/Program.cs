@@ -29,6 +29,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddScoped<HoyDelUsuario>(); 
 
+builder.Services.AddScoped<Versiones>(); 
+
 var app = builder.Build();
 
 app.UseExceptionHandler();

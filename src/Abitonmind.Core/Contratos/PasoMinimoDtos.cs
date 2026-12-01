@@ -13,7 +13,9 @@ namespace Abitonmind.Core.Contratos;
 /// <param name="Preparacion"></param>
 /// <param name="Repeticion"></param>
 /// <param name="ColorPasoMinimo"></param>
-public record PasoMinimoDto(Guid Id, string Nombre, string? Descripcion, string? Preparacion, int Repeticion, ColorEtiqueta? ColorPasoMinimo);
+/// <param name="Version"></param>
+/// /// <param name="VersionRepeticion"></param>
+public record PasoMinimoDto(Guid Id, string Nombre, string? Descripcion, string? Preparacion, int Repeticion, ColorEtiqueta? ColorPasoMinimo, long Version, long VersionRepeticion);
 
 /// <summary>
 /// Lo que la app envía para crear o editar un paso mínimo.

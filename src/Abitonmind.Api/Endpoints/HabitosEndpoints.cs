@@ -21,7 +21,7 @@ public static class HabitosEndpoints
     /// <summary>
     /// Expresión para transformar un listado en dto, para simplificar consultas
     /// </summary>
-    private static readonly Expression<Func<Habito, HabitoDto>> ComoDto = h => new HabitoDto(h.Id, h.Nombre, h.Descripcion, h.Preparacion, h.Hora, h.Dias, h.Tipo, h.HabitoAntecesorId, h.ColorHabito, h.Recordatorio);
+    private static readonly Expression<Func<Habito, HabitoDto>> ComoDto = h => new HabitoDto(h.Id, h.Nombre, h.Descripcion, h.Preparacion, h.Hora, h.Dias, h.Tipo, h.HabitoAntecesorId, h.ColorHabito, h.Recordatorio, h.Version);
 
     /// <summary>
     /// Versión compilada de ComoDto para convertir entidades ya cargadas en memoria.
@@ -123,10 +123,15 @@ public static class HabitosEndpoints
     /// <param name="datos"></param>
     /// <param name="usuario"></param>
     /// <param name="db"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<Created<HabitoDto>, Ok<HabitoDto>, ProblemHttpResult>> CrearAsync(GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db)
+    private static async Task<Results<Created<HabitoDto>, Ok<HabitoDto>, ProblemHttpResult>> CrearAsync(GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, Versiones versiones)
     {
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
+
         Habito? existente = await db.Habitos.FindAsync(datos.Id);
 
         if (existente is not null)
@@ -139,7 +144,7 @@ public static class HabitosEndpoints
             return TypedResults.Ok(ComoDtoEnMemoria(existente));
         }
 
-        var habito = new Habito { UsuarioId = usuarioId, Id = datos.Id, Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, Hora = datos.Hora, Dias = datos.Dias, Tipo = datos.Tipo, HabitoAntecesorId = datos.HabitoAntecesorId, ColorHabito = datos.ColorHabito, Recordatorio = datos.Recordatorio };
+        var habito = new Habito { UsuarioId = usuarioId, Id = datos.Id, Nombre = datos.Nombre, Descripcion = datos.Descripcion, Preparacion = datos.Preparacion, Hora = datos.Hora, Dias = datos.Dias, Tipo = datos.Tipo, HabitoAntecesorId = datos.HabitoAntecesorId, ColorHabito = datos.ColorHabito, Recordatorio = datos.Recordatorio, Version = version };
 
         if (datos.HabitoAntecesorId is not null)
         {
@@ -160,6 +165,7 @@ public static class HabitosEndpoints
 
         db.Habitos.Add(habito);
         await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
         return TypedResults.Created($"/api/habitos/{habito.Id}", ComoDtoEnMemoria(habito));
     }
@@ -172,8 +178,9 @@ public static class HabitosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario, Versiones versiones)
     {
         if (datos.Id != id)
         {
@@ -181,6 +188,9 @@ public static class HabitosEndpoints
         }
 
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
 
         var habito = await BuscarHabitoAsync(id, usuarioId, db);
 
@@ -198,6 +208,7 @@ public static class HabitosEndpoints
         habito.Preparacion = datos.Preparacion;
         habito.Recordatorio = datos.Recordatorio;
         habito.Tipo = datos.Tipo;
+        habito.Version = version;
 
         List<Habito> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToListAsync();
 
@@ -225,9 +236,13 @@ public static class HabitosEndpoints
 
         DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
 
-        Cadena.RecortarPosteriores(habito, habitos, hoy);
+        foreach (Habito recortado in Cadena.RecortarPosteriores(habito, habitos, hoy))
+        {
+            recortado.Version = version;
+        }
 
         await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
         return TypedResults.NoContent();
     }
@@ -239,10 +254,15 @@ public static class HabitosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound>> EliminarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound>> EliminarAsync(Guid id, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario, Versiones versiones)
     {
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
+
         var habito = await BuscarHabitoAsync(id, usuarioId, db);
 
         if (habito is null)
@@ -254,9 +274,13 @@ public static class HabitosEndpoints
 
         DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
 
-        Cadena.Archivar(habito, habitos, hoy);
+        foreach (Habito archivado in Cadena.Archivar(habito, habitos, hoy))
+        {
+            archivado.Version = version;
+        }
 
         await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
         return TypedResults.NoContent();
     }
@@ -269,10 +293,14 @@ public static class HabitosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
+    /// <param name="versiones"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> MarcarAsync(Guid id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> MarcarAsync(Guid id, DateOnly fecha, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario, Versiones versiones)
     {
         string usuarioId = usuario.IdDelUsuario();
+
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        long version = await versiones.SiguienteVersionAsync(usuarioId);
 
         var habito = await BuscarHabitoAsync(id, usuarioId, db);
 
@@ -297,8 +325,9 @@ public static class HabitosEndpoints
 
         if (!yaMarcado)
         {
-            db.RegistroHabitos.Add(new RegistroHabito { HabitoId = id, Fecha = fecha });
+            db.RegistroHabitos.Add(new RegistroHabito { HabitoId = id, Fecha = fecha, Version = version });
             await db.SaveChangesAsync();
+            await transaccion.CommitAsync();
         }
 
         return TypedResults.NoContent();

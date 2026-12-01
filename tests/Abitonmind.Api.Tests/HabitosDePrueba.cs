@@ -34,4 +34,17 @@ public static class HabitosDePrueba
 
         return habito!.Id;
     }
+
+    /// <summary>
+    /// Pide un hábito. Si la API no lo devuelve, el test falla aquí.
+    /// </summary>
+    /// <param name="cliente">El cliente con la sesión del usuario.</param>
+    /// <param name="id">El id del hábito.</param>
+    /// <returns>El hábito, como lo devuelve la API.</returns>
+    public static async Task<HabitoDto> VerHabitoAsync(this HttpClient cliente, Guid id)
+    {
+        HabitoDto? habito = await cliente.GetFromJsonAsync<HabitoDto>($"/api/habitos/{id}", TestContext.Current.CancellationToken);
+
+        return habito!;
+    }
 }
