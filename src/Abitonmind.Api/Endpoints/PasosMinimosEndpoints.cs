@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Abitonmind.Api.Filtros;
+using Microsoft.AspNetCore.Mvc;
 
 
 namespace Abitonmind.Api.Endpoints;
@@ -165,12 +166,18 @@ public static class PasosMinimosEndpoints
     /// <param name="usuario"></param>
     /// <param name="db"></param>
     /// <param name="versiones"></param>
+    /// <param name="siVersion"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, Versiones versiones)
+    private static async Task<Results<Ok<PasoMinimoDto>, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarPasoMinimoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, Versiones versiones, [FromHeader(Name = "If-Match")] string? siVersion)
     {
         if(datos.Id != id)
         {
             return Problemas.Regla(TiposDeError.IdDistinto, "El id de la ruta y el del cuerpo no coinciden.");
+        }
+
+        if (siVersion is null)
+        {
+            return Problemas.FaltaPrecondicion(TiposDeError.FaltaVersion, "Falta la cabecera If-Match con la versión.");
         }
 
         string usuarioId = usuario.IdDelUsuario();
@@ -185,6 +192,11 @@ public static class PasosMinimosEndpoints
             return TypedResults.NotFound();
         }
 
+        if (siVersion != Versiones.Etiqueta(pasoMinimo.Version))
+        {
+            return Problemas.Precondicion(TiposDeError.VersionDistinta, "Este paso minimo ya se cambió en otro sitio, el cambio no se guardó.");
+        }
+
         pasoMinimo.Nombre = datos.Nombre;
         pasoMinimo.Descripcion = datos.Descripcion;
         pasoMinimo.Preparacion = datos.Preparacion;
@@ -193,7 +205,8 @@ public static class PasosMinimosEndpoints
 
         await db.SaveChangesAsync();
         await transaccion.CommitAsync();
-        return TypedResults.NoContent();
+        
+        return TypedResults.Ok(ComoDtoEnMemoria(pasoMinimo));
     }
 
     /// <summary>

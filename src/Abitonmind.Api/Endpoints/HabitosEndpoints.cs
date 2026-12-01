@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Abitonmind.Api.Filtros;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Abitonmind.Api.Endpoints;
 
@@ -170,6 +171,7 @@ public static class HabitosEndpoints
         return TypedResults.Created($"/api/habitos/{habito.Id}", ComoDtoEnMemoria(habito));
     }
 
+    
     /// <summary>
     /// Método que edita un hábito concreto
     /// </summary>
@@ -179,12 +181,18 @@ public static class HabitosEndpoints
     /// <param name="db"></param>
     /// <param name="hoyDelUsuario"></param>
     /// <param name="versiones"></param>
+    /// <param name="siVersion"></param>
     /// <returns></returns>
-    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario, Versiones versiones)
+    private static async Task<Results<Ok<List<HabitoDto>>, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario, Versiones versiones, [FromHeader(Name = "If-Match")] string? siVersion)
     {
         if (datos.Id != id)
         {
             return Problemas.Regla(TiposDeError.IdDistinto, "El id de la ruta y el del cuerpo no coinciden.");
+        }
+
+        if (siVersion is null)
+        {
+            return Problemas.FaltaPrecondicion(TiposDeError.FaltaVersion, "Falta la cabecera If-Match con la versión.");
         }
 
         string usuarioId = usuario.IdDelUsuario();
@@ -199,6 +207,11 @@ public static class HabitosEndpoints
             return TypedResults.NotFound();
         }
 
+        if (siVersion != Versiones.Etiqueta(habito.Version))
+        {
+            return Problemas.Precondicion(TiposDeError.VersionDistinta, "Este habito ya se cambió en otro sitio, el cambio no se guardó.");
+        }
+
         habito.Nombre = datos.Nombre;
         habito.ColorHabito = datos.ColorHabito;
         habito.Descripcion = datos.Descripcion;
@@ -208,7 +221,6 @@ public static class HabitosEndpoints
         habito.Preparacion = datos.Preparacion;
         habito.Recordatorio = datos.Recordatorio;
         habito.Tipo = datos.Tipo;
-        habito.Version = version;
 
         List<Habito> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToListAsync();
 
@@ -236,15 +248,17 @@ public static class HabitosEndpoints
 
         DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
 
-        foreach (Habito recortado in Cadena.RecortarPosteriores(habito, habitos, hoy))
+        List<Habito> cambiados = [habito, .. Cadena.RecortarPosteriores(habito, habitos, hoy)];
+
+        foreach (Habito cambiado in cambiados)
         {
-            recortado.Version = version;
+            cambiado.Version = version;
         }
 
         await db.SaveChangesAsync();
         await transaccion.CommitAsync();
 
-        return TypedResults.NoContent();
+        return TypedResults.Ok(cambiados.Select(ComoDtoEnMemoria).ToList());
     }
 
     /// <summary>

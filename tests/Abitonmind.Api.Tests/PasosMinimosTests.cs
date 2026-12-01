@@ -152,7 +152,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
         await RepeticionesTrasAsync(cliente, id, "sumar");
         await RepeticionesTrasAsync(cliente, id, "sumar");
 
-        (await cliente.PutAsJsonAsync($"/api/pasosminimos/{id}", meditar with { Nombre = "Meditar 5 minutos" }, _ct)).EnsureSuccessStatusCode();
+        (await EditarAsync(cliente, id, meditar with { Nombre = "Meditar 5 minutos" })).EnsureSuccessStatusCode();
         PasoMinimoDto? visto = await cliente.GetFromJsonAsync<PasoMinimoDto>($"/api/pasosminimos/{id}", _ct);
 
         Assert.Equal(2, visto!.Repeticion);
@@ -168,7 +168,7 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
         GuardarPasoMinimoDto meditar = Meditar();
         await CrearAsync(cliente, meditar);
 
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/pasosminimos/{meditar.Id}", meditar with { Id = Guid.NewGuid() }, _ct);
+        HttpResponseMessage respuesta = await EditarAsync(cliente, meditar.Id, meditar with { Id = Guid.NewGuid() });
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
@@ -261,6 +261,16 @@ public class PasosMinimosTests(AbitonmindFactory api) : IClassFixture<Abitonmind
         PasoMinimoDto? paso = await respuesta.Content.ReadFromJsonAsync<PasoMinimoDto>(_ct);
 
         return paso!.Id;
+    }
+
+    /// <summary>
+    /// Edita un paso que nadie más ha tocado: pide su versión y lo edita con ella. Devuelve la respuesta.
+    /// </summary>
+    private async Task<HttpResponseMessage> EditarAsync(HttpClient cliente, Guid id, GuardarPasoMinimoDto datos)
+    {
+        PasoMinimoDto? paso = await cliente.GetFromJsonAsync<PasoMinimoDto>($"/api/pasosminimos/{id}", _ct);
+
+        return await cliente.EnviarConVersionAsync(HttpMethod.Put, $"/api/pasosminimos/{id}", datos, paso!.Version);
     }
 
     /// <summary>

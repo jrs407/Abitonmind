@@ -17,7 +17,17 @@ public class Versiones(AbitonmindContext db)
     public async Task<long> SiguienteVersionAsync(string usuarioId)
     {
         await db.Users.Where(u => u.Id == usuarioId).ExecuteUpdateAsync(version => version.SetProperty(u => u.UltimaVersion, u => u.UltimaVersion + 1));
-        
-        return await db.Users.Where(u => u.Id == usuarioId).Select(u => u.UltimaVersion).SingleAsync();;
+
+        return await db.Users.Where(u => u.Id == usuarioId).Select(u => u.UltimaVersion).SingleAsync(); ;
+    }
+
+    /// <summary>
+    /// Devuelve la versión entre comillas
+    /// </summary>
+    /// <param name="version"></param>
+    /// <returns></returns>
+    public static string Etiqueta(long version)
+    {
+        return $"\"{version}\"";
     }
 }

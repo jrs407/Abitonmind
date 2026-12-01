@@ -28,4 +28,26 @@ public static class Problemas
     {
         return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: tipo, title: titulo);
     }
+
+    /// <summary>
+    /// Devuelve error 412 con su tipo.
+    /// </summary>
+    /// <param name="tipo"></param>
+    /// <param name="titulo"></param>
+    /// <returns></returns>
+    public static ProblemHttpResult Precondicion(string tipo, string titulo)
+    {
+        return TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed, type: tipo, title: titulo);
+    }
+
+    /// <summary>
+    /// Devuelve error 428 con su tipo.
+    /// </summary>
+    /// <param name="tipo"></param>
+    /// <param name="titulo"></param>
+    /// <returns></returns>
+    public static ProblemHttpResult FaltaPrecondicion(string tipo, string titulo)
+    {
+        return TypedResults.Problem(statusCode: StatusCodes.Status428PreconditionRequired, type: tipo, title: titulo);
+    }
 }

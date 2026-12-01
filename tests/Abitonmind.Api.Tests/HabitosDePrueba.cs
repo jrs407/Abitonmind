@@ -47,4 +47,18 @@ public static class HabitosDePrueba
 
         return habito!;
     }
+
+    /// <summary>
+    /// Edita un hábito que nadie más ha tocado: pide su versión y lo edita con ella.
+    /// </summary>
+    /// <param name="cliente">El cliente con la sesión del usuario.</param>
+    /// <param name="id">El id del hábito.</param>
+    /// <param name="datos">Los datos nuevos del hábito.</param>
+    /// <returns>La respuesta de la API, para que cada test mire lo que le interese.</returns>
+    public static async Task<HttpResponseMessage> EditarHabitoAsync(this HttpClient cliente, Guid id, GuardarHabitoDto datos)
+    {
+        HabitoDto habito = await cliente.VerHabitoAsync(id);
+
+        return await cliente.EnviarConVersionAsync(HttpMethod.Put, $"/api/habitos/{id}", datos, habito.Version);
+    }
 }

@@ -64,4 +64,14 @@ public static class TiposDeError
     /// Constante que sirve para identificar el error id distinto, para asegurar que el id de la ruta y del cuerpo coincidan.
     /// </summary>
     public const string IdDistinto = "urn:abitonmind:id-distinto";
+
+    /// <summary>
+    /// Constante que sirve para identificar el error version distinta, para asegurar que no se modifica algo si en otro dispositivo sucedió.
+    /// </summary>
+    public const string VersionDistinta = "urn:abitonmind:version-distinta";
+
+    /// <summary>
+    /// Constante que sirve para identificar el error falta de versión, por si no llegara la cabecera if match
+    /// </summary>
+    public const string FaltaVersion = "urn:abitonmind:falta-version";
 }

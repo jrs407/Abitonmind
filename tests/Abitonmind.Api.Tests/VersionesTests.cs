@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Abitonmind.Core.Enumeraciones;
 using Abitonmind.Core.Contratos;
+using Microsoft.AspNetCore.Mvc;
 using static Abitonmind.Api.Tests.HabitosDePrueba;
 
 namespace Abitonmind.Api.Tests;
@@ -50,7 +51,7 @@ public class VersionesTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
         GuardarHabitoDto leer = HabitoValido("Leer");
         HabitoDto antes = await cliente.VerHabitoAsync(await cliente.CrearHabitoAsync(leer));
 
-        await cliente.PutAsJsonAsync($"/api/habitos/{leer.Id}", leer with { Nombre = "Leer 20 páginas" }, _ct);
+        await cliente.EditarHabitoAsync(leer.Id, leer with { Nombre = "Leer 20 páginas" });
         HabitoDto despues = await cliente.VerHabitoAsync(leer.Id);
 
         Assert.True(despues.Version > antes.Version);
@@ -68,7 +69,7 @@ public class VersionesTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
         Guid despertarId = await cliente.CrearHabitoAsync(despertar);
         Guid estirarId = await cliente.CrearHabitoAsync(HabitoValido("Estirar") with { Dias = DiasSemana.Lunes | DiasSemana.Miercoles, HabitoAntecesorId = despertarId });
 
-        await cliente.PutAsJsonAsync($"/api/habitos/{despertarId}", despertar with { Dias = DiasSemana.Lunes }, _ct);
+        await cliente.EditarHabitoAsync(despertarId, despertar with { Dias = DiasSemana.Lunes });
         HabitoDto despertarEditado = await cliente.VerHabitoAsync(despertarId);
         HabitoDto estirarRecortado = await cliente.VerHabitoAsync(estirarId);
 
@@ -105,6 +106,97 @@ public class VersionesTests(AbitonmindFactory api) : IClassFixture<AbitonmindFac
 
         Assert.Equal(antes.Version, despues!.Version);
         Assert.True(despues.VersionRepeticion > antes.Version);
+    }
+
+    /// <summary>
+    /// Editar con una versión que ya no es la del servidor da 412, y no se guarda: otro móvil lo cambió antes.
+    /// </summary>
+    [Fact]
+    public async Task Editar_ConLaVersionVieja_Da412_YNoCambia()
+    {
+        HttpClient cliente = await api.ClienteNuevoAsync();
+        GuardarHabitoDto leer = HabitoValido("Leer");
+        HabitoDto creado = await cliente.VerHabitoAsync(await cliente.CrearHabitoAsync(leer));
+        string ruta = $"/api/habitos/{leer.Id}";
+
+        (await cliente.EnviarConVersionAsync(HttpMethod.Put, ruta, leer with { Nombre = "Leer 10 páginas" }, creado.Version)).EnsureSuccessStatusCode();
+        HttpResponseMessage respuesta = await cliente.EnviarConVersionAsync(HttpMethod.Put, ruta, leer with { Nombre = "Leer 20 páginas" }, creado.Version);
+        HabitoDto visto = await cliente.VerHabitoAsync(leer.Id);
+
+        Assert.Equal(HttpStatusCode.PreconditionFailed, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.VersionDistinta, problema?.Type);
+        Assert.Equal("Leer 10 páginas", visto.Nombre);
+    }
+
+    /// <summary>
+    /// Editar sin la cabecera If-Match da 428.
+    /// </summary>
+    [Fact]
+    public async Task Editar_SinIfMatch_Da428()
+    {
+        HttpClient cliente = await api.ClienteNuevoAsync();
+        GuardarHabitoDto leer = HabitoValido("Leer");
+        await cliente.CrearHabitoAsync(leer);
+
+        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{leer.Id}", leer with { Nombre = "Leer 10 páginas" }, _ct);
+
+        Assert.Equal(HttpStatusCode.PreconditionRequired, respuesta.StatusCode);
+        ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
+        Assert.Equal(TiposDeError.FaltaVersion, problema?.Type);
+    }
+
+    /// <summary>
+    /// Al quitar días a un hábito, la respuesta trae primero el editado y detrás los encadenados que cambian, con su versión nueva.
+    /// Despertar (L, X) → Estirar (L, X).
+    /// </summary>
+    [Fact]
+    public async Task EditarElAnterior_DevuelveTambienLosEncadenadosQueCambian()
+    {
+        HttpClient cliente = await api.ClienteNuevoAsync();
+        GuardarHabitoDto despertar = HabitoValido("Despertar") with { Dias = DiasSemana.Lunes | DiasSemana.Miercoles };
+        Guid despertarId = await cliente.CrearHabitoAsync(despertar);
+        Guid estirarId = await cliente.CrearHabitoAsync(HabitoValido("Estirar") with { Dias = DiasSemana.Lunes | DiasSemana.Miercoles, HabitoAntecesorId = despertarId });
+
+        HttpResponseMessage respuesta = await cliente.EditarHabitoAsync(despertarId, despertar with { Dias = DiasSemana.Lunes });
+        List<HabitoDto>? cambiados = await respuesta.Content.ReadFromJsonAsync<List<HabitoDto>>(_ct);
+        HabitoDto estirar = await cliente.VerHabitoAsync(estirarId);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal([despertarId, estirarId], cambiados!.Select(h => h.Id).ToArray());
+        Assert.Contains(estirar, cambiados!);
+    }
+
+    /// <summary>
+    /// Editar un paso con una versión que ya no es la del servidor da 412.
+    /// </summary>
+    [Fact]
+    public async Task EditarUnPaso_ConLaVersionVieja_Da412()
+    {
+        HttpClient cliente = await api.ClienteNuevoAsync();
+        PasoMinimoDto meditar = await CrearMeditarAsync(cliente);
+        GuardarPasoMinimoDto datos = new GuardarPasoMinimoDto(meditar.Id, "Meditar 5 min", null, null, null);
+        string ruta = $"/api/pasosminimos/{meditar.Id}";
+
+        (await cliente.EnviarConVersionAsync(HttpMethod.Put, ruta, datos, meditar.Version)).EnsureSuccessStatusCode();
+        HttpResponseMessage respuesta = await cliente.EnviarConVersionAsync(HttpMethod.Put, ruta, datos with { Nombre = "Meditar 10 min" }, meditar.Version);
+
+        Assert.Equal(HttpStatusCode.PreconditionFailed, respuesta.StatusCode);
+    }
+
+    /// <summary>
+    /// Pulsar + no cuenta como cambio del paso: editarlo después con la versión de antes del + se guarda.
+    /// </summary>
+    [Fact]
+    public async Task EditarUnPaso_DespuesDeUnMas_SeGuarda()
+    {
+        HttpClient cliente = await api.ClienteNuevoAsync();
+        PasoMinimoDto meditar = await CrearMeditarAsync(cliente);
+
+        (await cliente.PostAsync($"/api/pasosminimos/{meditar.Id}/sumar", null, _ct)).EnsureSuccessStatusCode();
+        HttpResponseMessage respuesta = await cliente.EnviarConVersionAsync(HttpMethod.Put, $"/api/pasosminimos/{meditar.Id}", new GuardarPasoMinimoDto(meditar.Id, "Meditar 5 min", null, null, null), meditar.Version);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
     }
 
     /// <summary>

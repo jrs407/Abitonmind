@@ -191,11 +191,12 @@ public class HabitosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
         GuardarHabitoDto leer = HabitoValido("Leer");
         Guid id = await ana.CrearHabitoAsync(leer);
         string ruta = $"/api/habitos/{id}";
+        HabitoDto queVeAna = await ana.VerHabitoAsync(id);
 
         HttpResponseMessage[] respuestas =
         [
             await luis.GetAsync(ruta, _ct),
-            await luis.PutAsJsonAsync(ruta, leer with { Nombre = "Cambiado por otro usuario" }, _ct),
+            await luis.EnviarConVersionAsync(HttpMethod.Put, ruta, leer with { Nombre = "Cambiado por otro usuario" }, queVeAna.Version),
             await luis.DeleteAsync(ruta, _ct),
             await luis.PutAsync($"{ruta}/registros/2026-11-15", null, _ct),
         ];
@@ -221,19 +222,19 @@ public class HabitosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
     }
 
     /// <summary>
-    /// Editar el nombre da 204, y al pedirlo sale el nombre nuevo.
+    /// Editar el nombre da 200, y al pedirlo sale el nombre nuevo.
     /// </summary>
     [Fact]
-    public async Task EditarNombre_Da204_YSaleElNuevo()
+    public async Task EditarNombre_Da200_YSaleElNuevo()
     {
         HttpClient cliente = await api.ClienteNuevoAsync();
         GuardarHabitoDto leer = HabitoValido("Leer");
         Guid id = await cliente.CrearHabitoAsync(leer);
 
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{id}", leer with { Nombre = "Leer 10 páginas" }, _ct);
+        HttpResponseMessage respuesta = await cliente.EditarHabitoAsync(id, leer with { Nombre = "Leer 10 páginas" });
         HabitoDto? visto = await cliente.GetFromJsonAsync<HabitoDto>($"/api/habitos/{id}", _ct);
 
-        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Equal("Leer 10 páginas", visto!.Nombre);
     }
 
@@ -247,7 +248,7 @@ public class HabitosTests(AbitonmindFactory api) : IClassFixture<AbitonmindFacto
         GuardarHabitoDto leer = HabitoValido("Leer");
         await cliente.CrearHabitoAsync(leer);
 
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{leer.Id}", leer with { Id = Guid.NewGuid() }, _ct);
+        HttpResponseMessage respuesta = await cliente.EditarHabitoAsync(leer.Id, leer with { Id = Guid.NewGuid() });
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);

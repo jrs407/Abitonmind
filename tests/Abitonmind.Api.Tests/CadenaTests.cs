@@ -102,7 +102,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         Guid levantarseId = await cliente.CrearHabitoAsync(levantarse);
         Guid dientesId = await cliente.CrearHabitoAsync(HabitoValido("Dientes") with { HabitoAntecesorId = levantarseId });
 
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{levantarseId}", levantarse with { HabitoAntecesorId = dientesId }, _ct);
+        HttpResponseMessage respuesta = await cliente.EditarHabitoAsync(levantarseId, levantarse with { HabitoAntecesorId = dientesId });
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
@@ -119,7 +119,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         GuardarHabitoDto levantarse = HabitoValido("Levantarse");
         Guid levantarseId = await cliente.CrearHabitoAsync(levantarse);
 
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{levantarseId}", levantarse with { HabitoAntecesorId = levantarseId }, _ct);
+        HttpResponseMessage respuesta = await cliente.EditarHabitoAsync(levantarseId, levantarse with { HabitoAntecesorId = levantarseId });
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
@@ -169,7 +169,7 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
         GuardarHabitoDto dientes = HabitoValido("Dientes") with { HabitoAntecesorId = levantarseId };
         Guid dientesId = await cliente.CrearHabitoAsync(dientes);
 
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{dientesId}", dientes with { Dias = DiasSemana.Ninguno }, _ct);
+        HttpResponseMessage respuesta = await cliente.EditarHabitoAsync(dientesId, dientes with { Dias = DiasSemana.Ninguno });
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         ProblemDetails? problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
@@ -232,13 +232,13 @@ public class CadenaTests(AbitonmindFactory api) : IClassFixture<AbitonmindFactor
     }
 
     /// <summary>
-    /// Edita un hábito y comprueba que la API responde 204.
+    /// Edita un hábito y comprueba que la API responde 200.
     /// </summary>
     private async Task EditarAsync(HttpClient cliente, Guid id, GuardarHabitoDto datos)
     {
-        HttpResponseMessage respuesta = await cliente.PutAsJsonAsync($"/api/habitos/{id}", datos, _ct);
+        HttpResponseMessage respuesta = await cliente.EditarHabitoAsync(id, datos);
 
-        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
     }
 
     /// <summary>
