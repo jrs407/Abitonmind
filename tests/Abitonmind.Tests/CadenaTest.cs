@@ -152,4 +152,118 @@ public class CadenaTest
 
         Assert.Equal(new[] { Tres }, result.Order());
     }
+
+    /// <summary>
+    /// Comprueba que al encadenado se le quitan los dias que su anterior ya no tiene.
+    /// </summary>
+    [Fact]
+    public void RecortarPosteriores_QuitaAlEncadenadoLosDiasQueElAnteriorYaNoTiene()
+    {
+        var despertar = new Habito { Id = Uno, Nombre = "Despertar", Dias = DiasSemana.Lunes };
+        var estirar = new Habito { Id = Dos, Nombre = "Estirar", Dias = DiasSemana.Lunes | DiasSemana.Miercoles, HabitoAntecesorId = Uno };
+
+        var result = Cadena.RecortarPosteriores(despertar, [despertar, estirar], new DateOnly(2026, 11, 26));
+
+        Assert.Equal(DiasSemana.Lunes, estirar.Dias);
+        Assert.Equal(new[] { estirar }, result);
+    }
+
+    /// <summary>
+    /// Comprueba que el encadenado que se queda sin dias se archiva con la fecha que se pasa.
+    /// </summary>
+    [Fact]
+    public void RecortarPosteriores_ArchivaElQueSeQuedaSinDias()
+    {
+        var hoy = new DateOnly(2026, 11, 26);
+        var despertar = new Habito { Id = Uno, Nombre = "Despertar", Dias = DiasSemana.Lunes };
+        var estirar = new Habito { Id = Dos, Nombre = "Estirar", Dias = DiasSemana.Miercoles, HabitoAntecesorId = Uno };
+
+        Cadena.RecortarPosteriores(despertar, [despertar, estirar], hoy);
+
+        Assert.Equal(DiasSemana.Ninguno, estirar.Dias);
+        Assert.Equal(hoy, estirar.FechaArchivado);
+    }
+
+    /// <summary>
+    /// Comprueba que el recorte llega tambien a los nietos, no solo a los hijos.
+    /// </summary>
+    [Fact]
+    public void RecortarPosteriores_LlegaHastaLosNietos()
+    {
+        var despertar = new Habito { Id = Uno, Nombre = "Despertar", Dias = DiasSemana.Lunes };
+        var estirar = new Habito { Id = Dos, Nombre = "Estirar", Dias = DiasSemana.Lunes | DiasSemana.Miercoles, HabitoAntecesorId = Uno };
+        var meditar = new Habito { Id = Tres, Nombre = "Meditar", Dias = DiasSemana.Miercoles, HabitoAntecesorId = Dos };
+
+        var result = Cadena.RecortarPosteriores(despertar, [despertar, estirar, meditar], new DateOnly(2026, 11, 26));
+
+        Assert.Equal(DiasSemana.Ninguno, meditar.Dias);
+        Assert.Equal(new[] { estirar, meditar }, result);
+    }
+
+    /// <summary>
+    /// Comprueba que si el encadenado solo tiene dias que su anterior sigue teniendo, no se toca ni se devuelve.
+    /// </summary>
+    [Fact]
+    public void RecortarPosteriores_SinCambios_NoDevuelveNada()
+    {
+        var despertar = new Habito { Id = Uno, Nombre = "Despertar", Dias = DiasSemana.Lunes | DiasSemana.Miercoles };
+        var estirar = new Habito { Id = Dos, Nombre = "Estirar", Dias = DiasSemana.Lunes, HabitoAntecesorId = Uno };
+
+        var result = Cadena.RecortarPosteriores(despertar, [despertar, estirar], new DateOnly(2026, 11, 26));
+
+        Assert.Equal(DiasSemana.Lunes, estirar.Dias);
+        Assert.Empty(result);
+    }
+
+    /// <summary>
+    /// Comprueba que un encadenado ya archivado no se recorta ni cambia su fecha de archivado.
+    /// </summary>
+    [Fact]
+    public void RecortarPosteriores_NoTocaLosArchivados()
+    {
+        var fechaArchivado = new DateOnly(2026, 11, 1);
+        var despertar = new Habito { Id = Uno, Nombre = "Despertar", Dias = DiasSemana.Lunes };
+        var estirar = new Habito { Id = Dos, Nombre = "Estirar", Dias = DiasSemana.Miercoles, HabitoAntecesorId = Uno, FechaArchivado = fechaArchivado };
+
+        var result = Cadena.RecortarPosteriores(despertar, [despertar, estirar], new DateOnly(2026, 11, 26));
+
+        Assert.Equal(DiasSemana.Miercoles, estirar.Dias);
+        Assert.Equal(fechaArchivado, estirar.FechaArchivado);
+        Assert.Empty(result);
+    }
+
+    /// <summary>
+    /// Comprueba que se archiva el habito y toda su cadena con la fecha que se pasa, y que un habito que no va despues de nadie no se toca.
+    /// </summary>
+    [Fact]
+    public void Archivar_ArchivaElHabitoYTodaSuCadena()
+    {
+        var hoy = new DateOnly(2026, 11, 26);
+        var levantarse = new Habito { Id = Uno, Nombre = "Levantarse" };
+        var dientes = new Habito { Id = Dos, Nombre = "Dientes", HabitoAntecesorId = Uno };
+        var afeitarse = new Habito { Id = Tres, Nombre = "Afeitarse", HabitoAntecesorId = Dos };
+        var leer = new Habito { Id = Cuatro, Nombre = "Leer" };
+
+        var result = Cadena.Archivar(levantarse, [levantarse, dientes, afeitarse, leer], hoy);
+
+        Assert.Equal(new[] { levantarse, dientes, afeitarse }, result);
+        Assert.All(result, h => Assert.Equal(hoy, h.FechaArchivado));
+        Assert.Null(leer.FechaArchivado);
+    }
+
+    /// <summary>
+    /// Comprueba que un encadenado ya archivado no se devuelve ni cambia su fecha de archivado.
+    /// </summary>
+    [Fact]
+    public void Archivar_NoCambiaLaFechaDeLosYaArchivados()
+    {
+        var fechaArchivado = new DateOnly(2026, 11, 1);
+        var levantarse = new Habito { Id = Uno, Nombre = "Levantarse" };
+        var dientes = new Habito { Id = Dos, Nombre = "Dientes", HabitoAntecesorId = Uno, FechaArchivado = fechaArchivado };
+
+        var result = Cadena.Archivar(levantarse, [levantarse, dientes], new DateOnly(2026, 11, 26));
+
+        Assert.Equal(new[] { levantarse }, result);
+        Assert.Equal(fechaArchivado, dientes.FechaArchivado);
+    }
 }

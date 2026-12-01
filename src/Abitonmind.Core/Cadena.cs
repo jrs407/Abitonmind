@@ -50,7 +50,7 @@ public static class Cadena
 
         ILookup<Guid?, Guid> posterioresDe = antecesores.ToLookup(a => a.Value, a => a.Key);
 
-        while(cola.Count > 0)
+        while (cola.Count > 0)
         {
             Guid actual = cola.Dequeue();
 
@@ -59,9 +59,76 @@ public static class Cadena
                 cola.Enqueue(idPosterior);
                 result.Add(idPosterior);
             }
- 
+
         }
 
         return result;
     }
+
+    /// <summary>
+    /// Método que modifica los hijos de un padre, para ajustar los días de sus hijos conforme a los del padre.
+    /// </summary>
+    /// <param name="habito"></param>
+    /// <param name="habitos"></param>
+    /// <param name="hoy"></param>
+    /// <returns></returns>
+    public static List<Habito> RecortarPosteriores(Habito habito, IReadOnlyCollection<Habito> habitos, DateOnly hoy)
+    {
+        List<Habito> result = new List<Habito>();
+
+        foreach (Habito siguiente in PosterioresSinArchivar(habito, habitos))
+        {
+            DiasSemana diasSemana = siguiente.Dias & habito.Dias;
+
+            if (diasSemana == siguiente.Dias)
+            {
+                continue;
+            }
+
+            siguiente.Dias = diasSemana;
+
+            if (siguiente.Dias == DiasSemana.Ninguno)
+            {
+                siguiente.FechaArchivado = hoy;
+            }
+
+            result.Add(siguiente);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Método que archiva un habito y los hijos de ese habito
+    /// </summary>
+    /// <param name="habito"></param>
+    /// <param name="habitos"></param>
+    /// <param name="hoy"></param>
+    /// <returns></returns>
+    public static List<Habito> Archivar(Habito habito, IReadOnlyCollection<Habito> habitos, DateOnly hoy)
+    {
+        List<Habito> habitosArchivados = [habito, .. PosterioresSinArchivar(habito, habitos)];
+
+        foreach (Habito habitoArchivar in habitosArchivados)
+        {
+            habitoArchivar.FechaArchivado = hoy;
+        }
+
+        return habitosArchivados;
+    }
+
+    /// <summary>
+    /// Los habitos que van después de uno y que no están archivados.
+    /// </summary>
+    /// <param name="habito"></param>
+    /// <param name="habitos"></param>
+    /// <returns></returns>
+    private static List<Habito> PosterioresSinArchivar(Habito habito, IReadOnlyCollection<Habito> habitos)
+    {
+        Dictionary<Guid, Guid?> anteriores = habitos.ToDictionary(h => h.Id, h => h.HabitoAntecesorId);
+        HashSet<Guid> idsPosteriores = HabitosPosteriores(habito.Id, anteriores).ToHashSet();
+
+        return habitos.Where(h => idsPosteriores.Contains(h.Id) && h.FechaArchivado is null).ToList();
+    }
+
 }

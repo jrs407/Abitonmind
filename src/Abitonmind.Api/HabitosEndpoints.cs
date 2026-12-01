@@ -171,7 +171,7 @@ public static class HabitosEndpoints
     /// <returns></returns>
     private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EditarAsync(Guid id, GuardarHabitoDto datos, ClaimsPrincipal usuario, AbitonmindContext db, HoyDelUsuario hoyDelUsuario)
     {
-        if(datos.Id != id)
+        if (datos.Id != id)
         {
             return Problemas.Regla(TiposDeError.IdDistinto, "El id de la ruta y el del cuerpo no coinciden.");
         }
@@ -195,7 +195,7 @@ public static class HabitosEndpoints
         habito.Recordatorio = datos.Recordatorio;
         habito.Tipo = datos.Tipo;
 
-        Dictionary<Guid, Guid?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
+        List<Habito> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToListAsync();
 
         if (datos.HabitoAntecesorId is not null)
         {
@@ -213,27 +213,15 @@ public static class HabitosEndpoints
                 return Problemas.Regla(error.Tipo, error.Titulo);
             }
 
-            if (Cadena.ProvocaCiclo(habito.Id, datos.HabitoAntecesorId.Value, habitos))
+            if (Cadena.ProvocaCiclo(habito.Id, datos.HabitoAntecesorId.Value, habitos.ToDictionary(h => h.Id, h => h.HabitoAntecesorId)))
             {
                 return Problemas.Regla(TiposDeError.Ciclo, "Esto provocaría un ciclo, un habito sería anterior a si mismo.");
             }
         }
 
-        List<Guid> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
-
-        List<Habito> habitosPosteriores = await db.Habitos.Where(h => idsHabitosPosteriores.Contains(h.Id) && h.FechaArchivado == null).ToListAsync();
-
         DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
 
-        foreach (var habitoPosterior in habitosPosteriores)
-        {
-            habitoPosterior.Dias &= habito.Dias;
-
-            if (habitoPosterior.Dias == DiasSemana.Ninguno)
-            {
-                habitoPosterior.FechaArchivado = hoy;
-            }
-        }
+        Cadena.RecortarPosteriores(habito, habitos, hoy);
 
         await db.SaveChangesAsync();
 
@@ -258,20 +246,11 @@ public static class HabitosEndpoints
             return TypedResults.NotFound();
         }
 
-        Dictionary<Guid, Guid?> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToDictionaryAsync(h => h.Id, h => h.HabitoAntecesorId);
-
-        List<Guid> idsHabitosPosteriores = Cadena.HabitosPosteriores(habito.Id, habitos);
-
-        List<Habito> habitosPosteriores = await db.Habitos.Where(h => idsHabitosPosteriores.Contains(h.Id) && h.FechaArchivado == null).ToListAsync();
+        List<Habito> habitos = await db.Habitos.Where(h => h.UsuarioId == usuarioId).ToListAsync();
 
         DateOnly hoy = await hoyDelUsuario.CalcularAsync(usuarioId);
 
-        habito.FechaArchivado = hoy;
-
-        foreach (var habitoPosterior in habitosPosteriores)
-        {
-            habitoPosterior.FechaArchivado = hoy;
-        }
+        Cadena.Archivar(habito, habitos, hoy);
 
         await db.SaveChangesAsync();
 
